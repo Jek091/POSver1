@@ -1,0 +1,1024 @@
+﻿
+@model POS_Admin.Models.ProductInventoryViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Product & Inventory";
+    var fullName = User.FindFirst("FullName")?.Value ?? "Administrator";
+    var activeTab = ViewBag.ActiveTab?.ToString() ?? "products";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>POSync | Product & Inventory</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #F4F7FC;
+            color: #1F2937;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100vh;
+            background: #FFFFFF;
+            border-right: 1px solid #E5EAF2;
+            padding: 24px 15px;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+
+        .logo img {
+            width: 155px;
+            max-height: 65px;
+            object-fit: contain;
+        }
+
+        .menu-label {
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #475569;
+            padding: 13px 14px;
+            border-radius: 9px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+
+        .sidebar-bottom {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+
+        .logout-form button {
+            width: 100%;
+            border: none;
+            background: #FFF1F2;
+            color: #DC2626;
+            padding: 12px;
+            border-radius: 9px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 75px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E5EAF2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .topbar h2 {
+            font-size: 20px;
+        }
+
+        .admin-info {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px 32px;
+        }
+
+        .heading {
+            margin-bottom: 24px;
+        }
+
+        .heading h1 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .heading p {
+            color: #64748B;
+            font-size: 14px;
+        }
+
+        .alert {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .success {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .error {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #DCE3ED;
+            margin-bottom: 22px;
+            overflow-x: auto;
+        }
+
+        .tab {
+            border: none;
+            background: transparent;
+            color: #64748B;
+            padding: 13px 18px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: #1455B8;
+            border-bottom-color: #1455B8;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: #FFFFFF;
+            border: 1px solid #E5EAF2;
+            border-radius: 13px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .03);
+        }
+
+        .card h3 {
+            font-size: 17px;
+            margin-bottom: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: #FFFFFF;
+            border: 1px solid #E5EAF2;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .stat-card p {
+            color: #64748B;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+        }
+
+        .low-number {
+            color: #D97706;
+        }
+
+        .expired-number {
+            color: #DC2626;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            margin-bottom: 13px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+            background: #FFFFFF;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #1455B8;
+            box-shadow: 0 0 0 3px #EAF2FF;
+        }
+
+        .btn {
+            display: inline-block;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #1455B8;
+            color: #FFFFFF;
+        }
+
+        .btn-edit {
+            background: #EAF2FF;
+            color: #1455B8;
+        }
+
+        .btn-restock {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .btn-deactivate {
+            background: #FFF1F2;
+            color: #DC2626;
+        }
+
+        .search-box {
+            width: 280px;
+            max-width: 100%;
+            padding: 10px 13px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th {
+            background: #F8FAFC;
+            color: #64748B;
+            font-size: 12px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 14px 12px;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #EDF0F5;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-good {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .status-low {
+            background: #FEF3C7;
+            color: #B45309;
+        }
+
+        .status-expired {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        details {
+            margin-top: 7px;
+        }
+
+        details summary {
+            cursor: pointer;
+            color: #1455B8;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 5px 0;
+        }
+
+        .inline-form {
+            min-width: 220px;
+            padding: 12px;
+            margin-top: 8px;
+            background: #F8FAFC;
+            border: 1px solid #E5EAF2;
+            border-radius: 8px;
+        }
+
+        .inline-form .btn {
+            width: 100%;
+        }
+
+        .alert-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .alert-panel {
+            border: 1px solid #E5EAF2;
+            border-radius: 10px;
+            padding: 17px;
+        }
+
+        .alert-panel h4 {
+            margin-bottom: 12px;
+        }
+
+        .alert-panel p {
+            font-size: 13px;
+            color: #64748B;
+            padding: 9px 0;
+            border-bottom: 1px solid #EDF0F5;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748B;
+        }
+
+        .validation {
+            color: #DC2626;
+            font-size: 12px;
+        }
+
+        @@media(max-width: 1000px) {
+            .form-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar-bottom {
+                position: static;
+                margin-top: 15px;
+            }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .stats-grid,
+            .alert-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+        }
+
+        @@media(max-width: 550px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .topbar {
+                padding: 0 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="~/images/posync-logo.png" alt="POSync Logo" />
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+            ▦ &nbsp; Dashboard
+        </a>
+
+        <a class="nav-link active"
+           asp-controller="ProductInventory"
+           asp-action="Index">
+            ▣ &nbsp; Product & Inventory
+        </a>
+
+        <a class="nav-link"
+   asp-controller="CashierManagement"
+   asp-action="Index">
+    ♙ &nbsp; Cashiers
+</a>
+  <div class="menu-label" style="margin-top: 25px;">
+            MANAGEMENT
+        </div>
+        <a class="nav-link"
+           asp-controller="TransactionRecords"
+           asp-action="Index">
+            ▣ &nbsp; Transaction Logs
+        </a>
+      
+
+        <div class="sidebar-bottom">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit">↪ &nbsp; Logout</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <h2>Product & Inventory</h2>
+            <div class="admin-info">
+                Welcome, <strong>@fullName</strong>
+            </div>
+        </header>
+
+        <section class="content">
+
+            <div class="heading">
+                <h1>Product & Inventory Management</h1>
+                <p>Manage your products, stock quantities, and inventory alerts in one place.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+            {
+                <div class="alert success">@Model.SuccessMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="alert error">@Model.ErrorMessage</div>
+            }
+
+            <div class="tabs">
+                <button type="button" class="tab" data-tab="products">
+                    Products
+                </button>
+                <button type="button" class="tab" data-tab="inventory">
+                    Inventory
+                </button>
+                <button type="button" class="tab" data-tab="alerts">
+                    Stock Alerts
+                </button>
+            </div>
+
+            <!-- PRODUCTS TAB -->
+            <div id="products" class="tab-content">
+
+                <div class="card">
+                    <h3>＋ Add New Product</h3>
+
+                    <form asp-action="AddProduct" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Product Name</label>
+                                <input name="ProductName" maxlength="100"
+                                       placeholder="Enter product name" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input name="Description" maxlength="500"
+                                       placeholder="Enter description" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Price (₱)</label>
+                                <input name="Price" type="number" min="0.01"
+                                       step="0.01" placeholder="0.00" required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Add Product
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="table-header">
+                        <h3>Product List</h3>
+                        <input class="search-box" id="productSearch"
+                               placeholder="Search products..." />
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table id="productsTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Description</th>
+                                    <th>Price</th>
+                                    <th>Date Created</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @if (Model.Products.Any())
+                                {
+                                    @foreach (var product in Model.Products)
+                                    {
+                                        <tr>
+                                            <td><strong>@product.ProductName</strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(product.Description) ? "—" : product.Description)</td>
+                                            <td>₱@product.Price.ToString("N2")</td>
+                                            <td>@product.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                            <td><span class="status status-good">@product.Status</span></td>
+                                            <td>
+                                                <div class="actions">
+                                                    <details>
+                                                        <summary>Edit</summary>
+                                                        <div class="inline-form">
+                                                            <form asp-action="EditProduct" method="post">
+                                                                <input type="hidden" name="Id" value="@product.Id" />
+
+                                                                <div class="form-group">
+                                                                    <label>Product Name</label>
+                                                                    <input name="ProductName"
+                                                                           value="@product.ProductName"
+                                                                           maxlength="100" required />
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label>Description</label>
+                                                                    <input name="Description"
+                                                                           value="@product.Description"
+                                                                           maxlength="500" />
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label>Price</label>
+                                                                    <input name="Price" type="number"
+                                                                           min="0.01" step="0.01"
+                                                                           value="@product.Price"
+                                                                           required />
+                                                                </div>
+
+                                                                <button class="btn btn-edit" type="submit">
+                                                                    Save Changes
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </details>
+
+                                                    <form asp-action="DeactivateProduct" method="post"
+                                                          onsubmit="return confirm('Deactivate this product?');">
+                                                        <input type="hidden" name="id" value="@product.Id" />
+                                                        <button class="btn btn-deactivate" type="submit">
+                                                            Deactivate
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="6" class="empty">No products found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INVENTORY TAB -->
+            <div id="inventory" class="tab-content">
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <p>Total Inventory Batches</p>
+                        <h2>@Model.Inventory.Count</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Low Stock Batches</p>
+                        <h2 class="low-number">@Model.LowStockInventory.Count</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Expired Batches</p>
+                        <h2 class="expired-number">@Model.ExpiredInventory.Count</h2>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>＋ Add New Inventory Batch</h3>
+
+                    <form asp-action="AddInventory" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Select Product</label>
+                                <select name="ProductId" required>
+                                    <option value="">Choose a product</option>
+                                    @foreach (var product in Model.Products)
+                                    {
+                                        <option value="@product.Id">@product.ProductName</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Initial Quantity</label>
+                                <input name="Quantity" type="number" min="1"
+                                       max="1000000" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Minimum Stock</label>
+                                <input name="MinimumStock" type="number" min="0"
+                                       max="1000000" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Expiration Date</label>
+                                <input name="ExpirationDate" type="date" />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Add Inventory
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="table-header">
+                        <h3>Inventory Records</h3>
+                        <input class="search-box" id="inventorySearch"
+                               placeholder="Search inventory..." />
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table id="inventoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Minimum Stock</th>
+                                    <th>Expiration</th>
+                                    <th>Last Updated</th>
+                                    <th>Status</th>
+                                    <th>Manage</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @if (Model.Inventory.Any())
+                                {
+                                    @foreach (var item in Model.Inventory)
+                                    {
+                                        var isExpired = item.ExpirationDate.HasValue &&
+                                            item.ExpirationDate.Value.Date < DateTime.UtcNow.Date;
+
+                                        var isLowStock = item.Quantity <= item.MinimumStock;
+
+                                        <tr>
+                                            <td><strong>@item.ProductName</strong></td>
+                                            <td>@item.Quantity</td>
+                                            <td>@item.MinimumStock</td>
+                                            <td>@(item.ExpirationDate?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                            <td>@item.LastUpdated.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @if (isExpired)
+                                                {
+                                                    <span class="status status-expired">Expired</span>
+                                                }
+                                                else if (isLowStock)
+                                                {
+                                                    <span class="status status-low">Low Stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status status-good">In Stock</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <details>
+                                                    <summary>Edit</summary>
+                                                    <div class="inline-form">
+                                                        <form asp-action="UpdateInventory" method="post">
+                                                            <input type="hidden" name="Id" value="@item.Id" />
+
+                                                            <div class="form-group">
+                                                                <label>Quantity</label>
+                                                                <input name="Quantity" type="number"
+                                                                       min="0" max="1000000"
+                                                                       value="@item.Quantity" required />
+                                                            </div>
+
+                                                            <div class="form-group">
+                                                                <label>Minimum Stock</label>
+                                                                <input name="MinimumStock" type="number"
+                                                                       min="0" max="1000000"
+                                                                       value="@item.MinimumStock" required />
+                                                            </div>
+
+                                                            <div class="form-group">
+                                                                <label>Expiration Date</label>
+                                                                <input name="ExpirationDate" type="date"
+                                                                       value="@item.ExpirationDate?.ToString("yyyy-MM-dd")" />
+                                                            </div>
+
+                                                            <button class="btn btn-edit" type="submit">
+                                                                Save Changes
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </details>
+
+                                                <details>
+                                                    <summary>Restock</summary>
+                                                    <div class="inline-form">
+                                                        <form asp-action="RestockInventory" method="post">
+                                                            <input type="hidden" name="Id" value="@item.Id" />
+
+                                                            <div class="form-group">
+                                                                <label>Quantity to Add</label>
+                                                                <input name="Quantity" type="number"
+                                                                       min="1" max="1000000"
+                                                                       placeholder="Enter quantity" required />
+                                                            </div>
+
+                                                            <button class="btn btn-restock" type="submit">
+                                                                Confirm Restock
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </details>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="7" class="empty">No inventory records found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STOCK ALERTS TAB -->
+            <div id="alerts" class="tab-content">
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <p>Total Inventory Batches</p>
+                        <h2>@Model.Inventory.Count</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Low Stock Batches</p>
+                        <h2 class="low-number">@Model.LowStockInventory.Count</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Expired Batches</p>
+                        <h2 class="expired-number">@Model.ExpiredInventory.Count</h2>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Inventory Alerts</h3>
+
+                    <div class="alert-grid">
+                        <div class="alert-panel">
+                            <h4>⚠ Low Stock</h4>
+
+                            @if (Model.LowStockInventory.Any())
+                            {
+                                @foreach (var item in Model.LowStockInventory)
+                                {
+                                    <p>
+                                        <strong>@item.ProductName</strong> —
+                                        @item.Quantity remaining
+                                        (Minimum: @item.MinimumStock)
+                                    </p>
+                                }
+                            }
+                            else
+                            {
+                                <p>No low-stock inventory detected.</p>
+                            }
+                        </div>
+
+                        <div class="alert-panel">
+                            <h4>Expired Inventory</h4>
+
+                            @if (Model.ExpiredInventory.Any())
+                            {
+                                @foreach (var item in Model.ExpiredInventory)
+                                {
+                                    <p>
+                                        <strong>@item.ProductName</strong> —
+                                        Expired @item.ExpirationDate?.ToString("MMM dd, yyyy")
+                                    </p>
+                                }
+                            }
+                            else
+                            {
+                                <p>No expired inventory detected.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        const tabs = document.querySelectorAll(".tab");
+        const sections = document.querySelectorAll(".tab-content");
+
+        function showTab(tabName) {
+            tabs.forEach(tab => {
+                tab.classList.toggle("active", tab.dataset.tab === tabName);
+            });
+
+            sections.forEach(section => {
+                section.classList.toggle("active", section.id === tabName);
+            });
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener("click", () => {
+                showTab(tab.dataset.tab);
+                history.replaceState(null, "", "?tab=" + tab.dataset.tab);
+            });
+        });
+
+        showTab("@activeTab");
+
+        function setupSearch(inputId, tableId) {
+            const input = document.getElementById(inputId);
+            const table = document.getElementById(tableId);
+
+            input.addEventListener("input", function () {
+                const search = this.value.toLowerCase();
+
+                table.querySelectorAll("tbody tr").forEach(row => {
+                    row.style.display =
+                        row.innerText.toLowerCase().includes(search) ? "" : "none";
+                });
+            });
+        }
+
+        setupSearch("productSearch", "productsTable");
+        setupSearch("inventorySearch", "inventoryTable");
+    </script>
+    <script>
+    // Automatically refresh inventory and stock alerts
+    // every 15 seconds.
+
+    let hasUnsavedChanges = false;
+
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('input', () => {
+            hasUnsavedChanges = true;
+        });
+
+        form.addEventListener('change', () => {
+            hasUnsavedChanges = true;
+        });
+    });
+
+    setInterval(() => {
+
+        const isEditing =
+            document.querySelector(
+                'input:focus, textarea:focus, select:focus'
+            ) !== null;
+
+        const isDetailsOpen =
+            document.querySelector('details[open]') !== null;
+
+        if (
+            document.visibilityState === 'visible' &&
+            !hasUnsavedChanges &&
+            !isEditing &&
+            !isDetailsOpen
+        ) {
+            window.location.reload();
+        }
+
+    }, 15000);
+</script>
+
+</body>
+</html>

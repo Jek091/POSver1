@@ -1,0 +1,28 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sln.docstates
+
+# Build files
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+
+# Logs
+*.log
+
+# Local configuration and secrets
+appsettings.Local.json
+appsettings.Development.json
+secrets.json
+
+# Environment files
+.env
+.env.*
+
+# Operating system
+.DS_Store
+Thumbs.db

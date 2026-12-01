@@ -1,0 +1,1064 @@
+﻿
+@model POS_Admin.Models.SalesHistoryViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Transaction Records";
+    var fullName = User.FindFirst("FullName")?.Value ?? "Administrator";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>POSync | Transaction Records</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #F4F7FC;
+            color: #1F2937;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100vh;
+            background: #FFFFFF;
+            border-right: 1px solid #E5EAF2;
+            padding: 24px 15px;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+
+        .logo img {
+            width: 155px;
+            max-height: 65px;
+            object-fit: contain;
+        }
+
+        .menu-label {
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #475569;
+            padding: 13px 14px;
+            border-radius: 9px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+
+        .sidebar-bottom {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+
+        .logout-form button {
+            width: 100%;
+            border: none;
+            background: #FFF1F2;
+            color: #DC2626;
+            padding: 12px;
+            border-radius: 9px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 75px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E5EAF2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .topbar h2 {
+            font-size: 20px;
+        }
+
+        .admin-info {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px 32px;
+        }
+
+        .heading {
+            margin-bottom: 24px;
+        }
+
+        .heading h1 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .heading p {
+            color: #64748B;
+            font-size: 14px;
+        }
+
+        .alert {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #DCE3ED;
+            margin-bottom: 22px;
+        }
+
+        .tab {
+            border: none;
+            background: transparent;
+            color: #64748B;
+            padding: 13px 18px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: #1455B8;
+            border-bottom-color: #1455B8;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: #FFFFFF;
+            border: 1px solid #E5EAF2;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .stat-card p {
+            color: #64748B;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+            color: #1455B8;
+        }
+
+        .card {
+            background: #FFFFFF;
+            border: 1px solid #E5EAF2;
+            border-radius: 13px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .03);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .table-header h3 {
+            font-size: 17px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search-box,
+        .filter-select,
+        .date-filter {
+            padding: 10px 12px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            outline: none;
+            background: #FFFFFF;
+            font-size: 13px;
+        }
+
+        .search-box {
+            width: 240px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th {
+            background: #F8FAFC;
+            color: #64748B;
+            font-size: 12px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 14px 12px;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #EDF0F5;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .cash {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .gcash {
+            background: #EAF2FF;
+            color: #1455B8;
+        }
+
+        .card-payment {
+            background: #F3E8FF;
+            color: #7E22CE;
+        }
+
+        .details summary {
+            cursor: pointer;
+            color: #1455B8;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .items-table {
+            margin-top: 12px;
+            min-width: 400px;
+            border: 1px solid #E5EAF2;
+        }
+
+        .items-table th,
+        .items-table td {
+            padding: 9px;
+            font-size: 12px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #64748B;
+        }
+
+        .activity-placeholder {
+            text-align: center;
+            padding: 55px 20px;
+            color: #64748B;
+        }
+
+        .activity-placeholder h3 {
+            color: #1F2937;
+            margin-bottom: 10px;
+        }
+
+        .refresh-btn {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            background: #1455B8;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .refresh-btn:hover {
+            background: #104491;
+        }
+
+        @@media(max-width: 1000px) {
+            .table-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filters {
+                width: 100%;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+        }
+
+        @@media(max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar-bottom {
+                position: static;
+                margin-top: 15px;
+            }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                padding: 0 15px;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filter-select,
+            .date-filter {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <img src="~/images/posync-logo.png" alt="POSync Logo" />
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <a class="nav-link"
+           asp-controller="Dashboard"
+           asp-action="Index">
+            ▦ &nbsp; Dashboard
+        </a>
+
+        <a class="nav-link"
+           asp-controller="ProductInventory"
+           asp-action="Index">
+            ▣ &nbsp; Product & Inventory
+        </a>
+
+        <a class="nav-link"
+           asp-controller="CashierManagement"
+           asp-action="Index">
+            ♙ &nbsp; Cashiers
+        </a>
+
+        <div class="menu-label" style="margin-top:25px;">
+            MANAGEMENT
+        </div>
+
+  <a class="nav-link active"
+   asp-controller="TransactionRecords"
+   asp-action="Index">
+    ▣ &nbsp; Transaction Logs
+</a>
+
+      
+        <div class="sidebar-bottom">
+            <form class="logout-form"
+                  asp-controller="Account"
+                  asp-action="Logout"
+                  method="post">
+                <button type="submit">↪ &nbsp; Logout</button>
+            </form>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <h2>Transaction Records</h2>
+
+            <div class="admin-info">
+                Welcome, <strong>@fullName</strong>
+            </div>
+        </header>
+
+        <section class="content">
+
+            <div class="heading">
+                <h1>Transaction Records</h1>
+                <p>Monitor completed sales and review cashier transactions.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="alert error">
+                    @Model.ErrorMessage
+                </div>
+            }
+
+            <div class="tabs">
+                <button type="button"
+                        class="tab active"
+                        data-tab="sales">
+                    Sales History
+                </button>
+
+                <button type="button"
+                        class="tab"
+                        data-tab="activity">
+                    Activity Logs
+                </button>
+            </div>
+
+            <!-- SALES HISTORY -->
+            <div id="sales" class="tab-content active">
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <p>Total Sales</p>
+                        <h2>₱@Model.TotalSales.ToString("N2")</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Today's Sales</p>
+                        <h2>₱@Model.TodaysSales.ToString("N2")</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Total Transactions</p>
+                        <h2>@Model.TotalTransactions</h2>
+                    </div>
+
+                </div>
+
+                <div class="card">
+
+                    <div class="table-header">
+                        <h3>Sales History</h3>
+
+                        <div class="filters">
+
+                            <input type="text"
+                                   class="search-box"
+                                   id="transactionSearch"
+                                   placeholder="Search username or activity..."   />
+
+                            <select id="paymentFilter"
+                                    class="filter-select">
+                                <option value="">All Payment Methods</option>
+                                <option value="cash">Cash</option>
+                                <option value="gcash">GCash</option>
+                                <option value="card">Card</option>
+                            </select>
+
+                            <input type="date"
+                                   id="dateFilter"
+                                   class="date-filter" />
+
+                            <button type="button"
+                                    class="refresh-btn"
+                                    onclick="refreshCurrentTab()">
+                                ↻ Refresh
+                            </button>
+
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table id="transactionsTable">
+
+                            <thead>
+                                <tr>
+                                    <th>Transaction Number</th>
+                                    <th>Cashier</th>
+                                    <th>Date & Time</th>
+                                    <th>Payment Method</th>
+                                    <th>Total Amount</th>
+                                    <th>Amount Paid</th>
+                                    <th>Change</th>
+                                    <th>Items</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @if (Model.Transactions.Any())
+                                {
+                                    @foreach (var transaction in Model.Transactions)
+                                    {
+                                        var paymentClass =
+                                            transaction.PaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase)
+                                            ? "cash"
+                                            : transaction.PaymentMethod.Equals("GCash", StringComparison.OrdinalIgnoreCase)
+                                                ? "gcash"
+                                                : "card-payment";
+
+                                        <tr class="transaction-row"
+                                            data-payment="@transaction.PaymentMethod.ToLowerInvariant()"
+                                            data-date="@transaction.TransactionDate.ToLocalTime().ToString("yyyy-MM-dd")">
+
+                                            <td>
+                                                <strong>
+                                                    @transaction.TransactionNumber
+                                                </strong>
+                                            </td>
+
+                                            <td>
+                                                @transaction.CashierUsername
+                                            </td>
+
+                                            <td>
+                                              @(transaction.TransactionDate.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt"))
+                                            </td>
+
+                                            <td>
+                                                <span class="status @paymentClass">
+                                                    @transaction.PaymentMethod
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <strong>
+                                                    ₱@transaction.TotalAmount.ToString("N2")
+                                                </strong>
+                                            </td>
+
+                                            <td>
+                                                ₱@transaction.AmountPaid.ToString("N2")
+                                            </td>
+
+                                            <td>
+                                                ₱@transaction.Change.ToString("N2")
+                                            </td>
+
+                                            <td>
+                                                <details class="details">
+                                                    <summary>
+                                                        View (@transaction.Items.Count)
+                                                    </summary>
+
+                                                    <div class="table-wrapper">
+                                                        <table class="items-table">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Product</th>
+                                                                    <th>Quantity</th>
+                                                                    <th>Price</th>
+                                                                    <th>Subtotal</th>
+                                                                </tr>
+                                                            </thead>
+
+                                                            <tbody>
+                                                                @foreach (var item in transaction.Items)
+                                                                {
+                                                                    <tr>
+                                                                        <td>@item.ProductName</td>
+                                                                        <td>@item.Quantity</td>
+                                                                        <td>₱@item.Price.ToString("N2")</td>
+                                                                        <td>₱@item.Subtotal.ToString("N2")</td>
+                                                                    </tr>
+                                                                }
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </details>
+                                            </td>
+
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="8" class="empty">
+                                            No sales transactions found.
+                                        </td>
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                        <p id="noSearchResults"
+                           class="empty"
+                           style="display:none;">
+                            No transactions match your search.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+       
+            <!-- ACTIVITY LOGS -->
+            <div id="activity" class="tab-content">
+
+                <div class="card">
+
+                    <div class="table-header">
+                        <h3>System Activity Logs</h3>
+
+                        <div class="filters">
+
+                            <input type="text"
+                                   class="search-box"
+                                   id="activitySearch"
+                                   placeholder="Search username..."  />
+
+                            <select id="activityFilter"
+                                    class="filter-select">
+                                <option value="">All Activities</option>
+                                @foreach (var action in Model.ActivityLogs
+                                    .Select(x => x.Action)
+                                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                                    .Distinct()
+                                    .OrderBy(x => x))
+                                {
+                                    <option value="@action.ToLowerInvariant()">
+                                        @action
+                                    </option>
+                                }
+                            </select>
+
+                            <input type="date"
+                                   id="activityDateFilter"
+                                   class="date-filter" />
+
+                            <button type="button"
+                                    class="refresh-btn"
+                                    onclick="window.location.reload()">
+                                ↻ Refresh
+                            </button>
+
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ActivityLogsErrorMessage))
+                    {
+                        <div class="alert error">
+                            @Model.ActivityLogsErrorMessage
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-wrapper">
+
+                            <table id="activityTable">
+
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Username</th>
+                                        <th>Activity</th>
+                                        <th>Description</th>
+                                        <th>Transaction ID</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @if (Model.ActivityLogs.Any())
+                                    {
+                                        @foreach (var log in Model.ActivityLogs)
+                                        {
+                                            <tr class="activity-row"
+                                                data-action="@log.Action.ToLowerInvariant()"
+                                                data-date="@log.DateTime.ToLocalTime().ToString("yyyy-MM-dd")">
+
+                                                <td>
+                                                    @(log.DateTime.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt"))
+                                                </td>
+
+                                                <td>
+                                                    <strong>@log.Username</strong>
+                                                </td>
+
+                                                <td>
+                                                    <span class="status gcash">
+                                                        @log.Action
+                                                    </span>
+                                                </td>
+
+                                                <td>
+                                                    @log.Description
+                                                </td>
+
+                                                <td>
+                                                    @(string.IsNullOrWhiteSpace(log.TransactionId)
+                                                        ? "—"
+                                                        : log.TransactionId)
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="5" class="empty">
+                                                No activity logs found.
+                                            </td>
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                            <p id="noActivityResults"
+                               class="empty"
+                               style="display:none;">
+                                No activity logs match your search.
+                            </p>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+
+
+        </section>
+
+    </main>
+
+    <script>
+            // ==========================================
+            // POSync TRANSACTION RECORDS JAVASCRIPT
+            // ==========================================
+
+            // TAB SWITCHING
+
+            const tabs = document.querySelectorAll(".tab");
+            const sections = document.querySelectorAll(".tab-content");
+
+            function switchTab(selectedTab) {
+
+                tabs.forEach(tab => {
+                    tab.classList.toggle(
+                        "active",
+                        tab.dataset.tab === selectedTab
+                    );
+                });
+
+                sections.forEach(section => {
+                    section.classList.toggle(
+                        "active",
+                        section.id === selectedTab
+                    );
+                });
+
+                // Remember the selected tab during page refresh.
+                sessionStorage.setItem(
+                    "posyncTransactionRecordsTab",
+                    selectedTab
+                );
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener("click", function () {
+                    switchTab(this.dataset.tab);
+                });
+            });
+
+            // Restore the previously selected tab.
+            const savedTab = sessionStorage.getItem(
+                "posyncTransactionRecordsTab"
+            );
+
+            if (savedTab === "activity" || savedTab === "sales") {
+                switchTab(savedTab);
+            } else {
+                switchTab("sales");
+            }
+
+            // REFRESH CURRENT TAB
+
+            function refreshCurrentTab() {
+
+                const activeTab = document.querySelector(".tab.active");
+
+                const selectedTab = activeTab
+                    ? activeTab.dataset.tab
+                    : "sales";
+
+                sessionStorage.setItem(
+                    "posyncTransactionRecordsTab",
+                    selectedTab
+                );
+
+                window.location.reload();
+            }
+
+
+            // ==========================================
+            // SALES HISTORY FILTERING
+            // ==========================================
+
+            const searchInput =
+                document.getElementById("transactionSearch");
+
+            const paymentFilter =
+                document.getElementById("paymentFilter");
+
+            const dateFilter =
+                document.getElementById("dateFilter");
+
+            const transactionRows =
+                document.querySelectorAll(".transaction-row");
+
+            const noResults =
+                document.getElementById("noSearchResults");
+
+            function filterTransactions() {
+
+                const search =
+                    searchInput.value.toLowerCase().trim();
+
+                const payment =
+                    paymentFilter.value.toLowerCase();
+
+                const date =
+                    dateFilter.value;
+
+                let visibleCount = 0;
+
+                transactionRows.forEach(row => {
+
+                    const rowText =
+                        row.innerText.toLowerCase();
+
+                    const rowPayment =
+                        row.dataset.payment;
+
+                    const rowDate =
+                        row.dataset.date;
+
+                    const matchesSearch =
+                        rowText.includes(search);
+
+                    const matchesPayment =
+                        payment === "" || rowPayment === payment;
+
+                    const matchesDate =
+                        date === "" || rowDate === date;
+
+                    const visible =
+                        matchesSearch &&
+                        matchesPayment &&
+                        matchesDate;
+
+                    row.style.display = visible ? "" : "none";
+
+                    if (visible) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noResults) {
+                    noResults.style.display =
+                        transactionRows.length > 0 && visibleCount === 0
+                            ? "block"
+                            : "none";
+                }
+            }
+
+            if (searchInput && paymentFilter && dateFilter) {
+                searchInput.addEventListener("input", filterTransactions);
+                paymentFilter.addEventListener("change", filterTransactions);
+                dateFilter.addEventListener("change", filterTransactions);
+            }
+
+
+            // ==========================================
+            // ACTIVITY LOGS FILTERING
+            // ==========================================
+
+            const activitySearch =
+                document.getElementById("activitySearch");
+
+            const activityFilter =
+                document.getElementById("activityFilter");
+
+            const activityDateFilter =
+                document.getElementById("activityDateFilter");
+
+            const activityRows =
+                document.querySelectorAll(".activity-row");
+
+            const noActivityResults =
+                document.getElementById("noActivityResults");
+
+           
+            function filterActivityLogs() {
+
+                const search =
+                    activitySearch.value.toLowerCase().trim();
+
+                const selectedActivity =
+                    activityFilter.value.toLowerCase();
+
+                const selectedDate =
+                    activityDateFilter.value;
+
+                let visibleCount = 0;
+
+                activityRows.forEach(row => {
+
+                    // Get only the Username column (second column).
+                    const username =
+                        row.cells[1].innerText.toLowerCase().trim();
+
+                    const rowAction =
+                        row.dataset.action;
+
+                    const rowDate =
+                        row.dataset.date;
+
+                    const matchesUsername =
+                        username.includes(search);
+
+                    const matchesActivity =
+                        selectedActivity === "" ||
+                        rowAction === selectedActivity;
+
+                    const matchesDate =
+                        selectedDate === "" ||
+                        rowDate === selectedDate;
+
+                    const visible =
+                        matchesUsername &&
+                        matchesActivity &&
+                        matchesDate;
+
+                    row.style.display = visible ? "" : "none";
+
+                    if (visible) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noActivityResults) {
+                    noActivityResults.style.display =
+                        activityRows.length > 0 && visibleCount === 0
+                            ? "block"
+                            : "none";
+                }
+            }
+
+
+            // Connect all three Activity Logs filters.
+            if (activitySearch && activityFilter && activityDateFilter) {
+
+                activitySearch.addEventListener(
+                    "input",
+                    filterActivityLogs
+                );
+
+                activityFilter.addEventListener(
+                    "change",
+                    filterActivityLogs
+                );
+
+                activityDateFilter.addEventListener(
+                    "change",
+                    filterActivityLogs
+                );
+            }
+
+    </script>
+
+</body>
+</html>
+ 

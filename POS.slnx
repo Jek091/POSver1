@@ -1,0 +1,9 @@
+
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="POS_API/POS_API.csproj" />
+  <Project Path="POS_Cashier/POS_Cashier.csproj" />
+  <Project Path="POS_Admin/POS_Admin.csproj" />
+</Solution>

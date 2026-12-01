@@ -1,0 +1,889 @@
+﻿
+@model POS_Admin.Models.CashierManagementViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Cashier Management";
+    var fullName = User.FindFirst("FullName")?.Value ?? "Administrator";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>POSync | Cashier Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #F4F7FC;
+            color: #1F2937;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100vh;
+            background: #FFFFFF;
+            border-right: 1px solid #E5EAF2;
+            padding: 24px 15px;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+
+        .logo img {
+            width: 155px;
+            max-height: 65px;
+            object-fit: contain;
+        }
+
+        .menu-label {
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #475569;
+            padding: 13px 14px;
+            border-radius: 9px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+
+        .sidebar-bottom {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+
+        .logout-form button {
+            width: 100%;
+            border: none;
+            background: #FFF1F2;
+            color: #DC2626;
+            padding: 12px;
+            border-radius: 9px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 75px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E5EAF2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .topbar h2 {
+            font-size: 20px;
+        }
+
+        .admin-info {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px 32px;
+        }
+
+        .heading {
+            margin-bottom: 24px;
+        }
+
+        .heading h1 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .heading p {
+            color: #64748B;
+            font-size: 14px;
+        }
+
+        .alert {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .success {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .error {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card, .card {
+            background: #FFFFFF;
+            border: 1px solid #E5EAF2;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card p {
+            color: #64748B;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+        }
+
+        .card h3 {
+            font-size: 17px;
+            margin-bottom: 18px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .search-box {
+            width: 280px;
+            max-width: 100%;
+            padding: 10px 13px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            background: #F8FAFC;
+            color: #64748B;
+            font-size: 12px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 14px 12px;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #EDF0F5;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-good {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .status-inactive {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .password-status {
+            color: #64748B;
+            font-size: 12px;
+        }
+
+        .btn {
+            display: inline-block;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #1455B8;
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: #104596;
+        }
+
+        .btn-secondary {
+            background: #EAF2FF;
+            color: #1455B8;
+        }
+
+        .btn-danger {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .btn-success {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748B;
+        }
+
+        .form-note {
+            color: #64748B;
+            font-size: 12px;
+            line-height: 1.5;
+            margin: 4px 0 18px;
+        }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .48);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 480px;
+            background: #FFFFFF;
+            border-radius: 14px;
+            padding: 25px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 19px;
+        }
+
+        .close-button {
+            border: none;
+            background: transparent;
+            color: #64748B;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            border-color: #1455B8;
+            box-shadow: 0 0 0 3px #EAF2FF;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 20px;
+        }
+
+        @@media(max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar-bottom {
+                position: static;
+                margin-top: 15px;
+            }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .table-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+        }
+
+        @@media(max-width: 550px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .topbar {
+                padding: 0 15px;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .admin-info {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="~/images/posync-logo.png" alt="POSync Logo" />
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+            ▦ &nbsp; Dashboard
+        </a>
+
+        <a class="nav-link" asp-controller="ProductInventory" asp-action="Index">
+            ▣ &nbsp; Product & Inventory
+        </a>
+
+        <a class="nav-link active" asp-controller="CashierManagement" asp-action="Index">
+            ♙ &nbsp; Cashiers
+        </a>
+
+        <div class="menu-label" style="margin-top:25px;">
+            MANAGEMENT
+        </div>
+
+ <a class="nav-link"
+   asp-controller="TransactionRecords"
+   asp-action="Index">
+    ▣ &nbsp; Transaction Logs
+</a>
+
+      
+        <div class="sidebar-bottom">
+            <form class="logout-form"
+                  asp-controller="Account"
+                  asp-action="Logout"
+                  method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit">↪ &nbsp; Logout</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <h2>Cashier Management</h2>
+            <div class="admin-info">
+                Welcome, <strong>@fullName</strong>
+            </div>
+        </header>
+
+        <section class="content">
+
+            <div class="heading">
+                <h1>Cashier Management</h1>
+                <p>Create and manage the cashier accounts authorized to use POSync.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+            {
+                <div class="alert success">@Model.SuccessMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="alert error">@Model.ErrorMessage</div>
+            }
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p>Total Cashier Accounts</p>
+                    <h2>@Model.Cashiers.Count</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Active Cashiers</p>
+                    <h2>
+                        @Model.Cashiers.Count(x =>
+                            string.Equals(x.Status, "Active",
+                                StringComparison.OrdinalIgnoreCase))
+                    </h2>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>＋ Create New Cashier Account</h3>
+
+                <p class="form-note">
+                    Create a username and temporary password for a new cashier.
+                    The cashier must change the password after their first login.
+                </p>
+
+                <button type="button" class="btn btn-primary" id="openCreateModal">
+                    ＋ Add Cashier
+                </button>
+            </div>
+
+            <div class="card">
+
+                <div class="table-header">
+                    <h3>Cashier Accounts</h3>
+
+                    <input type="search"
+                           class="search-box"
+                           id="cashierSearch"
+                           placeholder="Search name or username..." />
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="cashiersTable">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Date Created</th>
+                                <th>Password Setup</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (Model.Cashiers.Any())
+                            {
+                                @foreach (var cashier in Model.Cashiers)
+                                {
+                                    <tr>
+                                        <td><strong>@cashier.FullName</strong></td>
+                                        <td>@cashier.Username</td>
+                                        <td>@cashier.Role</td>
+
+                                        <td>
+                                            @if (string.Equals(cashier.Status, "Active",
+                                                StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <span class="status status-good">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status status-inactive">
+                                                    @cashier.Status
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @cashier.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
+                                        </td>
+
+                                        <td>
+                                            @if (cashier.MustChangePassword)
+                                            {
+                                                <span class="password-status">Change required</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="password-status">Configured</span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+
+                                                <button type="button"
+                                                        class="btn btn-secondary edit-cashier"
+                                                        data-id="@cashier.UserId"
+                                                        data-name="@cashier.FullName"
+                                                        data-username="@cashier.Username">
+                                                    Edit
+                                                </button>
+
+                                                <form asp-action="ChangeStatus" method="post">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden" name="id"
+                                                           value="@cashier.UserId" />
+
+                                                    @if (string.Equals(cashier.Status, "Active",
+                                                        StringComparison.OrdinalIgnoreCase))
+                                                    {
+                                                        <input type="hidden" name="status" value="Inactive" />
+                                                        <button type="submit"
+                                                                class="btn btn-danger"
+                                                                onclick="return confirm('Deactivate this cashier?');">
+                                                            Deactivate
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <input type="hidden" name="status" value="Active" />
+                                                        <button type="submit"
+                                                                class="btn btn-success"
+                                                                onclick="return confirm('Activate this cashier?');">
+                                                            Activate
+                                                        </button>
+                                                    }
+                                                </form>
+
+                                                <button type="button"
+                                                        class="btn btn-secondary reset-cashier"
+                                                        data-id="@cashier.UserId"
+                                                        data-name="@cashier.FullName">
+                                                    Reset Password
+                                                </button>
+
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="empty">
+                                        No cashier accounts found. Click Add Cashier to create one.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- CREATE MODAL -->
+    <div class="modal-backdrop" id="createCashierModal">
+        <div class="modal">
+
+            <div class="modal-header">
+                <h3>Create Cashier Account</h3>
+                <button type="button" class="close-button" data-close="createCashierModal">&times;</button>
+            </div>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input name="NewCashier.FullName" maxlength="100" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input name="NewCashier.Username" minlength="3" maxlength="50" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Temporary Password</label>
+                    <input id="createPassword" name="NewCashier.Password"
+                           type="password" minlength="8" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input id="createConfirmPassword" name="NewCashier.ConfirmPassword"
+                           type="password" minlength="8" required />
+                </div>
+
+                <p class="form-note">
+                    The cashier must change this password after their first login.
+                </p>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="createCashierModal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div class="modal-backdrop" id="editCashierModal">
+        <div class="modal">
+
+            <div class="modal-header">
+                <h3>Edit Cashier</h3>
+                <button type="button" class="close-button" data-close="editCashierModal">&times;</button>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="editUserId" name="UserId" />
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input id="editFullName" name="FullName" maxlength="100" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input id="editUsername" name="Username"
+                           minlength="3" maxlength="50" required />
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="editCashierModal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RESET PASSWORD MODAL -->
+    <div class="modal-backdrop" id="resetCashierModal">
+        <div class="modal">
+
+            <div class="modal-header">
+                <h3>Reset Cashier Password</h3>
+                <button type="button" class="close-button" data-close="resetCashierModal">&times;</button>
+            </div>
+
+            <p class="form-note">
+                The cashier will be required to change the new temporary password on their next login.
+            </p>
+
+            <form asp-action="ResetPassword" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="resetUserId" name="UserId" />
+
+                <div class="form-group">
+                    <label>Cashier</label>
+                    <input id="resetCashierName" readonly />
+                </div>
+
+                <div class="form-group">
+                    <label>New Temporary Password</label>
+                    <input id="newCashierPassword" name="NewPassword"
+                           type="password" minlength="8" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input id="confirmCashierPassword" name="ConfirmPassword"
+                           type="password" minlength="8" required />
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="resetCashierModal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">Reset Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // MODAL FUNCTIONS
+        function openModal(id) {
+            document.getElementById(id).classList.add("show");
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove("show");
+        }
+
+        document.getElementById("openCreateModal")
+            .addEventListener("click", () => openModal("createCashierModal"));
+
+        document.querySelectorAll("[data-close]").forEach(button => {
+            button.addEventListener("click", () => {
+                closeModal(button.dataset.close);
+            });
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+            backdrop.addEventListener("click", event => {
+                if (event.target === backdrop) {
+                    backdrop.classList.remove("show");
+                }
+            });
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                document.querySelectorAll(".modal-backdrop").forEach(modal => {
+                    modal.classList.remove("show");
+                });
+            }
+        });
+
+        // SEARCH CASHIERS
+        document.getElementById("cashierSearch")
+            .addEventListener("input", function () {
+                const search = this.value.toLowerCase();
+
+                document.querySelectorAll("#cashiersTable tbody tr")
+                    .forEach(row => {
+                        row.style.display =
+                            row.innerText.toLowerCase().includes(search) ? "" : "none";
+                    });
+            });
+
+        // OPEN EDIT MODAL
+        document.querySelectorAll(".edit-cashier").forEach(button => {
+            button.addEventListener("click", function () {
+                document.getElementById("editUserId").value = this.dataset.id;
+                document.getElementById("editFullName").value = this.dataset.name;
+                document.getElementById("editUsername").value = this.dataset.username;
+
+                openModal("editCashierModal");
+            });
+        });
+
+        // OPEN RESET PASSWORD MODAL
+        document.querySelectorAll(".reset-cashier").forEach(button => {
+            button.addEventListener("click", function () {
+                document.getElementById("resetUserId").value = this.dataset.id;
+                document.getElementById("resetCashierName").value = this.dataset.name;
+                document.getElementById("newCashierPassword").value = "";
+                document.getElementById("confirmCashierPassword").value = "";
+
+                openModal("resetCashierModal");
+            });
+        });
+
+        // CONFIRM PASSWORDS
+        function checkPasswords(form, firstId, secondId) {
+            form.addEventListener("submit", function (event) {
+                const first = document.getElementById(firstId).value;
+                const second = document.getElementById(secondId).value;
+
+                if (first !== second) {
+                    event.preventDefault();
+                    alert("Passwords do not match.");
+                }
+            });
+        }
+
+        checkPasswords(
+            document.querySelector("#createCashierModal form"),
+            "createPassword",
+            "createConfirmPassword"
+        );
+
+        checkPasswords(
+            document.querySelector("#resetCashierModal form"),
+            "newCashierPassword",
+            "confirmCashierPassword"
+        );
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,455 @@
+﻿
+@model POS_Admin.Models.DashboardViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Dashboard";
+    var fullName = User.FindFirst("FullName")?.Value ?? "Administrator";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>POSync | Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #F4F7FC;
+            color: #1F2937;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200px;
+            height: 100vh;
+            background: #FFFFFF;
+            color: #1455B8;
+            padding: 25px 12px;
+            border-right: 1px solid #E5EAF2;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .brand {
+            text-align: center;
+            padding-bottom: 30px;
+            border-bottom: 1px solid #E5EAF2;
+        }
+
+        .brand img {
+            width: 170px;
+            max-width: 100%;
+            background: white;
+            border-radius: 8px;
+            padding: 7px;
+        }
+
+        .menu-title {
+            font-size: 11px;
+            color: #94A3B8;
+            margin: 28px 12px 12px;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            display: block;
+            color: #334155 !important;
+            text-decoration: none;
+            padding: 13px 14px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background-color: transparent;
+        }
+
+        .sidebar .nav-link:hover {
+            background-color: #D6E7FF !important;
+            color: #1455B8 !important;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #EAF2FF !important;
+            color: #1455B8 !important;
+            font-weight: bold;
+        }
+
+        .logout {
+            position: absolute;
+            bottom: 25px;
+            left: 12px;
+            right: 12px;
+        }
+
+        .logout button {
+            width: 100%;
+            padding: 12px;
+            background: #EAF2FF;
+            color: #1455B8;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .logout button:hover {
+            background: #D6E7FF;
+        }
+
+        .main {
+            margin-left: 200px;
+            width: calc(100% - 200px);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            min-height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+            gap: 15px;
+        }
+
+        .topbar h3 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .admin {
+            color: #1455B8;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 35px;
+        }
+
+        .welcome {
+            margin-bottom: 28px;
+        }
+
+        .welcome h1 {
+            color: #1455B8;
+            margin-bottom: 8px;
+            font-size: 27px;
+        }
+
+        .welcome p {
+            color: #64748B;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            border: 1px solid #E5EAF2;
+            min-width: 0;
+        }
+
+        .card p {
+            color: #64748B;
+            font-size: 13px;
+            margin: 0 0 15px;
+        }
+
+        .card h2 {
+            color: #1455B8;
+            margin: 0;
+            font-size: 25px;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            background: white;
+            border: 1px solid #E5EAF2;
+            border-radius: 12px;
+            padding: 23px;
+            margin-bottom: 22px;
+            overflow-x: auto;
+        }
+
+        .section h3 {
+            margin-top: 0;
+            color: #1455B8;
+        }
+
+        .empty {
+            color: #94A3B8;
+            padding: 25px 0;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #FEF2F2;
+            color: #B91C1C;
+            border: 1px solid #FECACA;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #E5EAF2;
+            font-size: 13px;
+        }
+
+        .data-table th {
+            color: #64748B;
+            background: #F8FAFC;
+        }
+
+        .data-table td {
+            color: #334155;
+        }
+
+        .alert-item {
+            padding: 13px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: #FFF7ED;
+            color: #9A3412;
+            font-size: 13px;
+        }
+
+        @@media (max-width: 1100px) {
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                overflow: visible;
+            }
+
+            .logout {
+                position: static;
+                margin-top: 20px;
+            }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .topbar {
+                padding: 18px;
+                flex-wrap: wrap;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <img src="~/images/posync-logo.png" alt="POSync Logo" />
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <a class="nav-link active"
+           asp-controller="Dashboard"
+           asp-action="Index">
+            ▦ &nbsp; Dashboard
+        </a>
+
+      <a class="nav-link"
+   asp-controller="ProductInventory"
+   asp-action="Index">
+    ▣ &nbsp; Product & Inventory
+</a>
+<a class="nav-link"
+   asp-controller="CashierManagement"
+   asp-action="Index">
+    ♙ &nbsp; Cashiers
+</a>
+
+        <p class="menu-title">MANAGEMENT</p>
+
+  
+   <a class="nav-link"
+   asp-controller="TransactionRecords"
+   asp-action="Index">
+    ▣ &nbsp; Transaction Logs
+</a>
+        <div class="logout">
+            <form asp-controller="Account"
+                  asp-action="Logout"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit">
+                    ⇥ &nbsp; Logout
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <h3>Admin Dashboard</h3>
+
+            <div class="admin">
+                Administrator: @fullName
+            </div>
+        </header>
+
+        <div class="content">
+
+            <div class="welcome">
+                <h1>Welcome back, @fullName!</h1>
+                <p>Here's an overview of your POSync system.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="error">
+                    @Model.ErrorMessage
+                </div>
+            }
+
+            <!-- OVERVIEW CARDS -->
+            <div class="cards">
+
+                <div class="card">
+                    <p>Today's Sales</p>
+                    <h2>₱@Model.TodaysSales.ToString("N2")</h2>
+                </div>
+
+                <div class="card">
+                    <p>Total Transactions</p>
+                    <h2>@Model.TotalTransactions</h2>
+                </div>
+
+                <div class="card">
+                    <p>Total Products</p>
+                    <h2>@Model.TotalProducts</h2>
+                </div>
+
+                <div class="card">
+                    <p>Active Cashiers</p>
+                    <h2>@Model.ActiveCashiers</h2>
+                </div>
+
+            </div>
+
+            <!-- RECENT TRANSACTIONS -->
+            <div class="section">
+
+                <h3>Recent Transactions</h3>
+
+                @if (Model.RecentTransactions.Count == 0)
+                {
+                    <div class="empty">
+                        No transactions found.
+                    </div>
+                }
+                else
+                {
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Transaction Number</th>
+                                <th>Cashier</th>
+                                <th>Total Amount</th>
+                                <th>Payment Method</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var transaction in Model.RecentTransactions)
+                            {
+                                <tr>
+                                    <td>@transaction.TransactionNumber</td>
+                                    <td>@transaction.CashierUsername</td>
+                                    <td>₱@transaction.TotalAmount.ToString("N2")</td>
+                                    <td>@transaction.PaymentMethod</td>
+                                    <td>@transaction.TransactionDate.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+            </div>
+
+            <!-- INVENTORY ALERTS -->
+            <div class="section">
+
+                <h3>Inventory Alerts</h3>
+
+                @if (Model.InventoryAlerts.Count == 0)
+                {
+                    <div class="empty">
+                        No low-stock or expired inventory alerts.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var alert in Model.InventoryAlerts)
+                    {
+                        <div class="alert-item">
+                            ⚠ &nbsp; @alert
+                        </div>
+                    }
+                }
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

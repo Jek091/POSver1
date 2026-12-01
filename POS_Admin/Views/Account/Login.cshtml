@@ -1,0 +1,162 @@
+﻿@model POS_Admin.Models.LoginViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Admin Login";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>POSync | Admin Login</title>
+
+    <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                font-family: Arial, sans-serif;
+                background: #EAF2FF;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .login-container {
+                background: white;
+                width: 100%;
+                max-width: 420px;
+                padding: 40px;
+                border-radius: 16px;
+                box-shadow: 0 8px 30px rgba(20, 85, 184, 0.10);
+            }
+
+            .logo {
+                display: block;
+                width: 230px;
+                max-width: 100%;
+                margin: 0 auto 20px;
+            }
+
+            h2 {
+                text-align: center;
+                color: #1455B8;
+                margin-bottom: 8px;
+            }
+
+            .subtitle {
+                text-align: center;
+                color: #64748B;
+                margin-bottom: 30px;
+            }
+
+            label {
+                display: block;
+                margin-bottom: 8px;
+                color: #1F2937;
+                font-weight: bold;
+            }
+
+            input {
+                width: 100%;
+                padding: 13px;
+                border: 1px solid #CBD5E1;
+                border-radius: 8px;
+                margin-bottom: 18px;
+                font-size: 15px;
+            }
+
+            input:focus {
+                outline: none;
+                border-color: #1455B8;
+                box-shadow: 0 0 0 3px #EAF2FF;
+            }
+
+            button {
+                width: 100%;
+                padding: 14px;
+                background: #1455B8;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                font-size: 16px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+
+            button:hover {
+                background: #0D4295;
+            }
+
+            .error {
+                color: #DC2626;
+                font-size: 14px;
+                margin-bottom: 15px;
+            }
+
+            .footer {
+                text-align: center;
+                color: #94A3B8;
+                font-size: 12px;
+                margin-top: 25px;
+            }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <img src="~/images/posync-logo.png"
+             class="logo"
+             alt="POSync Logo" />
+
+        <h2>Admin Login</h2>
+
+        <p class="subtitle">
+            Welcome back! Please sign in to continue.
+        </p>
+
+        <form asp-controller="Account"
+              asp-action="Login"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="error"></div>
+
+            <label asp-for="Username">Username</label>
+            <input asp-for="Username"
+                   placeholder="Enter your username"
+                   autocomplete="username" />
+
+            <span asp-validation-for="Username"
+                  class="error"></span>
+
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password"
+                   placeholder="Enter your password"
+                   autocomplete="current-password" />
+
+            <span asp-validation-for="Password"
+                  class="error"></span>
+
+            <button type="submit">Sign In</button>
+
+        </form>
+
+        <div class="footer">
+            © 2026 POSync. All rights reserved.
+        </div>
+
+    </div>
+
+</body>
+</html>
