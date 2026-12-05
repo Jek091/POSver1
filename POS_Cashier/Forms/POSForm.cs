@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -29,9 +30,13 @@ namespace POS_Cashier.Forms
         private Label lblProductCount = new();
 
         private Button btnProcess = new();
+        private Button btnLogout = new();
 
-        private readonly Color primaryBlue = Color.FromArgb(20, 85, 184);
-        private readonly Color backgroundColor = Color.FromArgb(244, 247, 252);
+        private readonly Color primaryBlue =
+            Color.FromArgb(20, 85, 184);
+
+        private readonly Color backgroundColor =
+            Color.FromArgb(244, 247, 252);
 
         public POSForm()
         {
@@ -52,7 +57,10 @@ namespace POS_Cashier.Forms
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = backgroundColor;
 
+            // ==============================
             // HEADER
+            // ==============================
+
             Panel header = new Panel
             {
                 Dock = DockStyle.Top,
@@ -71,39 +79,69 @@ namespace POS_Cashier.Forms
 
             lblCashier = new Label
             {
-                Text = "Cashier: " + (CashierSession.FullName ?? "Cashier"),
+                Text = "Cashier: " +
+                    (CashierSession.FullName ?? "Cashier"),
                 Font = new Font("Segoe UI", 10, FontStyle.Bold),
                 AutoSize = true,
-                Location = new Point(850, 27),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
 
-            Button btnLogout = new Button
+            // LOGOUT BUTTON
+            btnLogout = new Button
             {
-                Text = "Logout",
-                Size = new Size(90, 35),
-                Location = new Point(1080, 20),
+                Text = "LOGOUT",
+                Size = new Size(100, 38),
+                Location = new Point(1120, 18),
                 BackColor = Color.FromArgb(220, 53, 69),
                 ForeColor = Color.White,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
                 FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
 
             btnLogout.FlatAppearance.BorderSize = 0;
+
+            btnLogout.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(190, 35, 50);
+
             btnLogout.Click += BtnLogout_Click;
+
+            // RESPONSIVE HEADER POSITIONING
+            header.Resize += (s, e) =>
+            {
+                btnLogout.Location = new Point(
+                    header.ClientSize.Width - btnLogout.Width - 20,
+                    18
+                );
+
+                lblCashier.Location = new Point(
+                    btnLogout.Left - lblCashier.Width - 20,
+                    27
+                );
+            };
 
             header.Controls.Add(lblTitle);
             header.Controls.Add(lblCashier);
             header.Controls.Add(btnLogout);
 
+            // Set initial positions
+            header.PerformLayout();
+
+            // ==============================
             // MAIN CONTENT
+            // ==============================
+
             Panel main = new Panel
             {
                 Dock = DockStyle.Fill,
                 Padding = new Padding(15)
             };
 
+            // ==============================
             // LEFT SIDE: PRODUCTS
+            // ==============================
+
             Panel productPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -154,7 +192,10 @@ namespace POS_Cashier.Forms
             productPanel.Controls.Add(txtSearch);
             productPanel.Controls.Add(lblProducts);
 
+            // ==============================
             // RIGHT SIDE: CART AND PAYMENT
+            // ==============================
+
             Panel cartPanel = new Panel
             {
                 Dock = DockStyle.Right,
@@ -179,8 +220,10 @@ namespace POS_Cashier.Forms
                 AllowUserToDeleteRows = false,
                 ReadOnly = true,
                 MultiSelect = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None,
@@ -195,6 +238,7 @@ namespace POS_Cashier.Forms
 
             dgvCart.Columns["ProductId"]!.Visible = false;
 
+            // REMOVE ITEM BUTTON
             Button btnRemove = new Button
             {
                 Text = "Remove Selected Item",
@@ -208,6 +252,7 @@ namespace POS_Cashier.Forms
             btnRemove.FlatAppearance.BorderSize = 0;
             btnRemove.Click += BtnRemove_Click;
 
+            // EDIT QUANTITY BUTTON
             Button btnEditQuantity = new Button
             {
                 Text = "Edit Quantity",
@@ -232,6 +277,7 @@ namespace POS_Cashier.Forms
                 TextAlign = ContentAlignment.MiddleRight
             };
 
+            // PAYMENT METHOD
             Label lblPayment = new Label
             {
                 Text = "Payment Method",
@@ -248,12 +294,15 @@ namespace POS_Cashier.Forms
             };
 
             cmbPaymentMethod.Items.AddRange(
-                new object[] { "Cash", "GCash", "Card" });
+                new object[] { "Cash", "GCash", "Card" }
+            );
 
             cmbPaymentMethod.SelectedIndex = 0;
+
             cmbPaymentMethod.SelectedIndexChanged +=
                 (s, e) => UpdateChange();
 
+            // AMOUNT PAID
             Label lblAmount = new Label
             {
                 Text = "Amount Paid",
@@ -269,8 +318,10 @@ namespace POS_Cashier.Forms
                 PlaceholderText = "Enter amount paid"
             };
 
-            txtAmountPaid.TextChanged += (s, e) => UpdateChange();
+            txtAmountPaid.TextChanged +=
+                (s, e) => UpdateChange();
 
+            // CHANGE
             lblChange = new Label
             {
                 Text = "Change: ₱0.00",
@@ -281,6 +332,7 @@ namespace POS_Cashier.Forms
                 TextAlign = ContentAlignment.MiddleRight
             };
 
+            // PROCESS TRANSACTION BUTTON
             btnProcess = new Button
             {
                 Text = "PROCESS TRANSACTION",
@@ -293,9 +345,13 @@ namespace POS_Cashier.Forms
             };
 
             btnProcess.FlatAppearance.BorderSize = 0;
-            btnProcess.Click += async (s, e) => await ProcessTransactionAsync();
 
-            // Add controls in reverse order because Dock is Top
+            btnProcess.Click += async (s, e) =>
+                await ProcessTransactionAsync();
+
+            // ADD CONTROLS IN REVERSE ORDER
+            // BECAUSE DOCK IS TOP
+
             cartPanel.Controls.Add(btnProcess);
             cartPanel.Controls.Add(lblChange);
             cartPanel.Controls.Add(txtAmountPaid);
@@ -325,7 +381,13 @@ namespace POS_Cashier.Forms
             {
                 if (string.IsNullOrWhiteSpace(CashierSession.Token))
                 {
-                    MessageBox.Show("Your cashier session has expired.");
+                    MessageBox.Show(
+                        "Your cashier session has expired.",
+                        "Session Expired",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
                     Close();
                     return;
                 }
@@ -333,8 +395,10 @@ namespace POS_Cashier.Forms
                 pnlProducts.Controls.Clear();
                 lblProductCount.Text = "Loading products...";
 
-                var products = await _apiService.GetCashierProductsAsync(
-                    CashierSession.Token);
+                var products =
+                    await _apiService.GetCashierProductsAsync(
+                        CashierSession.Token
+                    );
 
                 _products.Clear();
                 _products.AddRange(products);
@@ -347,7 +411,8 @@ namespace POS_Cashier.Forms
                     ex.Message,
                     "Product Loading Error",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Error
+                );
 
                 lblProductCount.Text = "Unable to load products.";
             }
@@ -361,7 +426,9 @@ namespace POS_Cashier.Forms
 
             var filteredProducts = _products
                 .Where(p => p.ProductName.Contains(
-                    search, StringComparison.OrdinalIgnoreCase))
+                    search,
+                    StringComparison.OrdinalIgnoreCase
+                ))
                 .ToList();
 
             lblProductCount.Text =
@@ -433,7 +500,8 @@ namespace POS_Cashier.Forms
         private void AddToCart(CashierProduct product)
         {
             var existing = _cart.FirstOrDefault(
-                x => x.ProductId == product.ProductId);
+                x => x.ProductId == product.ProductId
+            );
 
             if (existing != null)
             {
@@ -474,8 +542,8 @@ namespace POS_Cashier.Forms
             }
 
             string productId =
-                dgvCart.SelectedRows[0].Cells["ProductId"].Value?.ToString()
-                ?? "";
+                dgvCart.SelectedRows[0]
+                    .Cells["ProductId"].Value?.ToString() ?? "";
 
             _cart.RemoveAll(x => x.ProductId == productId);
 
@@ -491,29 +559,38 @@ namespace POS_Cashier.Forms
             }
 
             string productId = dgvCart.SelectedRows[0]
-                .Cells["ProductId"].Value?.ToString() ?? string.Empty;
+                .Cells["ProductId"].Value?.ToString()
+                ?? string.Empty;
 
             CartItem? item = _cart.FirstOrDefault(
-                x => x.ProductId == productId);
+                x => x.ProductId == productId
+            );
 
             if (item == null)
             {
-                MessageBox.Show("The selected cart item could not be found.");
+                MessageBox.Show(
+                    "The selected cart item could not be found."
+                );
                 return;
             }
 
             CashierProduct? product = _products.FirstOrDefault(
-                x => x.ProductId == productId);
+                x => x.ProductId == productId
+            );
 
             if (product == null)
             {
-                MessageBox.Show("Product information could not be found. Please reload the products.");
+                MessageBox.Show(
+                    "Product information could not be found. Please reload the products."
+                );
                 return;
             }
 
             if (product.AvailableQuantity <= 0)
             {
-                MessageBox.Show("This product is currently out of stock.");
+                MessageBox.Show(
+                    "This product is currently out of stock."
+                );
                 return;
             }
 
@@ -542,7 +619,10 @@ namespace POS_Cashier.Forms
                 Size = new Size(300, 30),
                 Minimum = 1,
                 Maximum = product.AvailableQuantity,
-                Value = Math.Min(item.Quantity, product.AvailableQuantity),
+                Value = Math.Min(
+                    item.Quantity,
+                    product.AvailableQuantity
+                ),
                 Font = new Font("Segoe UI", 11),
                 ThousandsSeparator = false
             };
@@ -557,6 +637,7 @@ namespace POS_Cashier.Forms
                 FlatStyle = FlatStyle.Flat,
                 DialogResult = DialogResult.OK
             };
+
             btnSave.FlatAppearance.BorderSize = 0;
 
             Button btnCancel = new Button
@@ -571,6 +652,7 @@ namespace POS_Cashier.Forms
             dialog.Controls.Add(numQuantity);
             dialog.Controls.Add(btnSave);
             dialog.Controls.Add(btnCancel);
+
             dialog.AcceptButton = btnSave;
             dialog.CancelButton = btnCancel;
 
@@ -592,7 +674,8 @@ namespace POS_Cashier.Forms
                     item.ProductName,
                     item.Price.ToString("N2"),
                     item.Quantity,
-                    item.Subtotal.ToString("N2"));
+                    item.Subtotal.ToString("N2")
+                );
             }
 
             decimal total = _cart.Sum(x => x.Subtotal);
@@ -617,8 +700,13 @@ namespace POS_Cashier.Forms
             {
                 txtAmountPaid.ReadOnly = false;
 
-                if (!TryParsePaymentAmount(txtAmountPaid.Text, out decimal amountPaid))
+                if (!TryParsePaymentAmount(
+                    txtAmountPaid.Text,
+                    out decimal amountPaid
+                ))
+                {
                     amountPaid = 0m;
+                }
 
                 decimal change = amountPaid - total;
 
@@ -629,26 +717,34 @@ namespace POS_Cashier.Forms
             else
             {
                 txtAmountPaid.ReadOnly = true;
+
                 txtAmountPaid.Text = total.ToString(
-                    "0.00", CultureInfo.InvariantCulture);
+                    "0.00",
+                    CultureInfo.InvariantCulture
+                );
 
                 lblChange.Text = "Change: ₱0.00";
             }
         }
 
-        private static bool TryParsePaymentAmount(string value, out decimal amount)
+        private static bool TryParsePaymentAmount(
+            string value,
+            out decimal amount
+        )
         {
             return decimal.TryParse(
                        value,
                        NumberStyles.Number,
                        CultureInfo.CurrentCulture,
-                       out amount)
+                       out amount
+                   )
                    ||
                    decimal.TryParse(
                        value,
                        NumberStyles.Number,
                        CultureInfo.InvariantCulture,
-                       out amount);
+                       out amount
+                   );
         }
 
         // ==============================
@@ -672,17 +768,25 @@ namespace POS_Cashier.Forms
 
             if (paymentMethod == "Cash")
             {
-                if (!TryParsePaymentAmount(txtAmountPaid.Text, out amountPaid)
-                    || amountPaid <= 0)
+                if (!TryParsePaymentAmount(
+                    txtAmountPaid.Text,
+                    out amountPaid
+                ) || amountPaid <= 0)
                 {
-                    MessageBox.Show("Please enter a valid payment amount.");
+                    MessageBox.Show(
+                        "Please enter a valid payment amount."
+                    );
+
                     txtAmountPaid.Focus();
                     return;
                 }
 
                 if (amountPaid < total)
                 {
-                    MessageBox.Show("Insufficient payment amount.");
+                    MessageBox.Show(
+                        "Insufficient payment amount."
+                    );
+
                     txtAmountPaid.Focus();
                     return;
                 }
@@ -690,18 +794,22 @@ namespace POS_Cashier.Forms
             else
             {
                 amountPaid = total;
+
                 txtAmountPaid.Text = total.ToString(
-                    "0.00", CultureInfo.InvariantCulture);
+                    "0.00",
+                    CultureInfo.InvariantCulture
+                );
             }
 
-            var confirm = MessageBox.Show(
+            DialogResult confirm = MessageBox.Show(
                 $"Payment Method: {paymentMethod}\n" +
                 $"Total: ₱{total:N2}\n" +
                 $"Amount Paid: ₱{amountPaid:N2}\n\n" +
                 "Proceed with this transaction?",
                 "Confirm Transaction",
                 MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                MessageBoxIcon.Question
+            );
 
             if (confirm != DialogResult.Yes)
                 return;
@@ -723,8 +831,11 @@ namespace POS_Cashier.Forms
                         }).ToList()
                 };
 
-                var result = await _apiService.CreateTransactionAsync(
-                    request, CashierSession.Token!);
+                var result =
+                    await _apiService.CreateTransactionAsync(
+                        request,
+                        CashierSession.Token!
+                    );
 
                 ShowReceipt(result);
 
@@ -741,7 +852,8 @@ namespace POS_Cashier.Forms
                     ex.Message,
                     "Transaction Error",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Error
+                );
             }
             finally
             {
@@ -776,7 +888,8 @@ namespace POS_Cashier.Forms
                 receipt,
                 "Transaction Successful",
                 MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+                MessageBoxIcon.Information
+            );
         }
 
         // ==============================
@@ -785,20 +898,25 @@ namespace POS_Cashier.Forms
 
         private void BtnLogout_Click(object? sender, EventArgs e)
         {
-            var confirm = MessageBox.Show(
+            DialogResult confirm = MessageBox.Show(
                 "Are you sure you want to log out?",
-                "Logout",
+                "POSync | Logout",
                 MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                MessageBoxIcon.Question
+            );
 
             if (confirm != DialogResult.Yes)
                 return;
 
+            // Clear cashier session
             CashierSession.Clear();
 
-            LoginForm login = new LoginForm();
-            login.Show();
+            // Clear local cart and product data
+            _cart.Clear();
+            _products.Clear();
 
+            // Close POS form.
+            // LoginForm will show again after ShowDialog returns.
             Close();
         }
 
@@ -809,8 +927,11 @@ namespace POS_Cashier.Forms
         private class CartItem
         {
             public string ProductId { get; set; } = string.Empty;
+
             public string ProductName { get; set; } = string.Empty;
+
             public decimal Price { get; set; }
+
             public int Quantity { get; set; }
 
             public decimal Subtotal => Price * Quantity;
@@ -818,7 +939,6 @@ namespace POS_Cashier.Forms
 
         private void POSForm_Load(object sender, EventArgs e)
         {
-
         }
     }
 }

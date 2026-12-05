@@ -85,7 +85,7 @@
             right: 15px;
         }
 
-        .logout-form button {
+        .sidebar-bottom button {
             width: 100%;
             border: none;
             background: #FFF1F2;
@@ -298,7 +298,7 @@
             color: #15803D;
         }
 
-        .btn-deactivate {
+        .btn-remove {
             background: #FFF1F2;
             color: #DC2626;
         }
@@ -435,13 +435,13 @@
             font-size: 12px;
         }
 
-        @@media(max-width: 1000px) {
+        @@media (max-width: 1000px) {
             .form-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
         }
 
-        @@media(max-width: 800px) {
+        @@media (max-width: 800px) {
             .sidebar {
                 position: relative;
                 width: 100%;
@@ -477,7 +477,7 @@
             }
         }
 
-        @@media(max-width: 550px) {
+        @@media (max-width: 550px) {
             .form-grid {
                 grid-template-columns: 1fr;
             }
@@ -493,16 +493,19 @@
     </style>
 </head>
 
-<body>
+<body data-active-tab="@activeTab">
 
     <aside class="sidebar">
+
         <div class="logo">
             <img src="~/images/posync-logo.png" alt="POSync Logo" />
         </div>
 
         <div class="menu-label">MAIN MENU</div>
 
-        <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+        <a class="nav-link"
+           asp-controller="Dashboard"
+           asp-action="Index">
             ▦ &nbsp; Dashboard
         </a>
 
@@ -513,31 +516,34 @@
         </a>
 
         <a class="nav-link"
-   asp-controller="CashierManagement"
-   asp-action="Index">
-    ♙ &nbsp; Cashiers
-</a>
-  <div class="menu-label" style="margin-top: 25px;">
+           asp-controller="CashierManagement"
+           asp-action="Index">
+            ♙ &nbsp; Cashiers
+        </a>
+
+        <div class="menu-label" style="margin-top: 25px;">
             MANAGEMENT
         </div>
+
         <a class="nav-link"
            asp-controller="TransactionRecords"
            asp-action="Index">
             ▣ &nbsp; Transaction Logs
         </a>
-      
 
         <div class="sidebar-bottom">
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit">↪ &nbsp; Logout</button>
             </form>
         </div>
+
     </aside>
 
     <main class="main">
 
         <header class="topbar">
             <h2>Product & Inventory</h2>
+
             <div class="admin-info">
                 Welcome, <strong>@fullName</strong>
             </div>
@@ -552,107 +558,161 @@
 
             @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
             {
-                <div class="alert success">@Model.SuccessMessage</div>
+                <div class="alert success">
+                    @Model.SuccessMessage
+                </div>
             }
 
             @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
             {
-                <div class="alert error">@Model.ErrorMessage</div>
+                <div class="alert error">
+                    @Model.ErrorMessage
+                </div>
             }
 
             <div class="tabs">
+
                 <button type="button" class="tab" data-tab="products">
                     Products
                 </button>
+
                 <button type="button" class="tab" data-tab="inventory">
                     Inventory
                 </button>
+
                 <button type="button" class="tab" data-tab="alerts">
                     Stock Alerts
                 </button>
+
             </div>
 
             <!-- PRODUCTS TAB -->
+
             <div id="products" class="tab-content">
 
                 <div class="card">
+
                     <h3>＋ Add New Product</h3>
 
                     <form asp-action="AddProduct" method="post">
+
                         <div class="form-grid">
+
                             <div class="form-group">
                                 <label>Product Name</label>
-                                <input name="ProductName" maxlength="100"
-                                       placeholder="Enter product name" required />
+                                <input name="ProductName"
+                                       maxlength="100"
+                                       placeholder="Enter product name"
+                                       required />
                             </div>
 
                             <div class="form-group">
                                 <label>Description</label>
-                                <input name="Description" maxlength="500"
+                                <input name="Description"
+                                       maxlength="500"
                                        placeholder="Enter description" />
                             </div>
 
                             <div class="form-group">
                                 <label>Price (₱)</label>
-                                <input name="Price" type="number" min="0.01"
-                                       step="0.01" placeholder="0.00" required />
+                                <input name="Price"
+                                       type="number"
+                                       min="0.01"
+                                       step="0.01"
+                                       placeholder="0.00"
+                                       required />
                             </div>
+
                         </div>
 
                         <button type="submit" class="btn btn-primary">
                             Add Product
                         </button>
+
                     </form>
+
                 </div>
 
                 <div class="card">
+
                     <div class="table-header">
+
                         <h3>Product List</h3>
-                        <input class="search-box" id="productSearch"
+
+                        <input class="search-box"
+                               id="productSearch"
                                placeholder="Search products..." />
+
                     </div>
 
                     <div class="table-wrapper">
+
                         <table id="productsTable">
+
                             <thead>
                                 <tr>
                                     <th>Product</th>
                                     <th>Description</th>
                                     <th>Price</th>
                                     <th>Date Created</th>
-                                    <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
 
                             <tbody>
+
                                 @if (Model.Products.Any())
                                 {
                                     @foreach (var product in Model.Products)
                                     {
                                         <tr>
-                                            <td><strong>@product.ProductName</strong></td>
-                                            <td>@(string.IsNullOrWhiteSpace(product.Description) ? "—" : product.Description)</td>
-                                            <td>₱@product.Price.ToString("N2")</td>
-                                            <td>@product.CreatedAt.ToString("MMM dd, yyyy")</td>
-                                            <td><span class="status status-good">@product.Status</span></td>
+
                                             <td>
+                                                <strong>@product.ProductName</strong>
+                                            </td>
+
+                                            <td>
+                                                @(string.IsNullOrWhiteSpace(product.Description)
+                                                    ? "—"
+                                                    : product.Description)
+                                            </td>
+
+                                            <td>
+                                                ₱@product.Price.ToString("N2")
+                                            </td>
+
+                                            <td>
+                                                @product.CreatedAt.ToString("MMM dd, yyyy")
+                                            </td>
+
+                                            <td>
+
                                                 <div class="actions">
+
                                                     <details>
                                                         <summary>Edit</summary>
+
                                                         <div class="inline-form">
-                                                            <form asp-action="EditProduct" method="post">
-                                                                <input type="hidden" name="Id" value="@product.Id" />
+
+                                                            <form asp-action="EditProduct"
+                                                                  method="post">
+
+                                                                <input type="hidden"
+                                                                       name="Id"
+                                                                       value="@product.Id" />
 
                                                                 <div class="form-group">
                                                                     <label>Product Name</label>
+
                                                                     <input name="ProductName"
                                                                            value="@product.ProductName"
-                                                                           maxlength="100" required />
+                                                                           maxlength="100"
+                                                                           required />
                                                                 </div>
 
                                                                 <div class="form-group">
                                                                     <label>Description</label>
+
                                                                     <input name="Description"
                                                                            value="@product.Description"
                                                                            maxlength="500" />
@@ -660,45 +720,72 @@
 
                                                                 <div class="form-group">
                                                                     <label>Price</label>
-                                                                    <input name="Price" type="number"
-                                                                           min="0.01" step="0.01"
+
+                                                                    <input name="Price"
+                                                                           type="number"
+                                                                           min="0.01"
+                                                                           step="0.01"
                                                                            value="@product.Price"
                                                                            required />
                                                                 </div>
 
-                                                                <button class="btn btn-edit" type="submit">
+                                                                <button class="btn btn-edit"
+                                                                        type="submit">
                                                                     Save Changes
                                                                 </button>
+
                                                             </form>
+
                                                         </div>
                                                     </details>
 
-                                                    <form asp-action="DeactivateProduct" method="post"
-                                                          onsubmit="return confirm('Deactivate this product?');">
-                                                        <input type="hidden" name="id" value="@product.Id" />
-                                                        <button class="btn btn-deactivate" type="submit">
-                                                            Deactivate
+                                                    <form asp-action="DeactivateProduct"
+                                                          method="post"
+                                                          onsubmit="return confirm('Remove this product from the active product list?');">
+
+                                                        <input type="hidden"
+                                                               name="id"
+                                                               value="@product.Id" />
+
+                                                        <button class="btn btn-remove"
+                                                                type="submit">
+                                                            Remove
                                                         </button>
+
                                                     </form>
+
                                                 </div>
+
                                             </td>
+
                                         </tr>
                                     }
                                 }
                                 else
                                 {
-                                    <tr><td colspan="6" class="empty">No products found.</td></tr>
+                                    <tr>
+                                        <td colspan="5" class="empty">
+                                            No products found.
+                                        </td>
+                                    </tr>
                                 }
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 </div>
+
             </div>
 
             <!-- INVENTORY TAB -->
+
             <div id="inventory" class="tab-content">
 
                 <div class="stats-grid">
+
                     <div class="stat-card">
                         <p>Total Inventory Batches</p>
                         <h2>@Model.Inventory.Count</h2>
@@ -706,69 +793,92 @@
 
                     <div class="stat-card">
                         <p>Low Stock Batches</p>
-                        <h2 class="low-number">@Model.LowStockInventory.Count</h2>
+                        <h2 class="low-number">
+                            @Model.LowStockInventory.Count
+                        </h2>
                     </div>
 
                     <div class="stat-card">
                         <p>Expired Batches</p>
-                        <h2 class="expired-number">@Model.ExpiredInventory.Count</h2>
+                        <h2 class="expired-number">
+                            @Model.ExpiredInventory.Count
+                        </h2>
                     </div>
+
                 </div>
 
                 <div class="card">
+
                     <h3>＋ Add New Inventory Batch</h3>
 
                     <form asp-action="AddInventory" method="post">
+
                         <div class="form-grid">
+
                             <div class="form-group">
                                 <label>Select Product</label>
+
                                 <select name="ProductId" required>
                                     <option value="">Choose a product</option>
+
                                     @foreach (var product in Model.Products)
                                     {
-                                        <option value="@product.Id">@product.ProductName</option>
+                                        <option value="@product.Id">
+                                            @product.ProductName
+                                        </option>
                                     }
+
                                 </select>
                             </div>
 
                             <div class="form-group">
                                 <label>Initial Quantity</label>
-                                <input name="Quantity" type="number" min="1"
-                                       max="1000000" required />
-                            </div>
 
-                            <div class="form-group">
-                                <label>Minimum Stock</label>
-                                <input name="MinimumStock" type="number" min="0"
-                                       max="1000000" required />
+                                <input name="Quantity"
+                                       type="number"
+                                       min="1"
+                                       max="1000000"
+                                       required />
                             </div>
 
                             <div class="form-group">
                                 <label>Expiration Date</label>
-                                <input name="ExpirationDate" type="date" />
+
+                                <input name="ExpirationDate"
+                                       type="date"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
                             </div>
+
                         </div>
 
                         <button type="submit" class="btn btn-primary">
                             Add Inventory
                         </button>
+
                     </form>
+
                 </div>
 
                 <div class="card">
+
                     <div class="table-header">
+
                         <h3>Inventory Records</h3>
-                        <input class="search-box" id="inventorySearch"
+
+                        <input class="search-box"
+                               id="inventorySearch"
                                placeholder="Search inventory..." />
+
                     </div>
 
                     <div class="table-wrapper">
+
                         <table id="inventoryTable">
+
                             <thead>
                                 <tr>
                                     <th>Product</th>
                                     <th>Quantity</th>
-                                    <th>Minimum Stock</th>
                                     <th>Expiration</th>
                                     <th>Last Updated</th>
                                     <th>Status</th>
@@ -777,106 +887,166 @@
                             </thead>
 
                             <tbody>
+
                                 @if (Model.Inventory.Any())
                                 {
                                     @foreach (var item in Model.Inventory)
                                     {
-                                        var isExpired = item.ExpirationDate.HasValue &&
-                                            item.ExpirationDate.Value.Date < DateTime.UtcNow.Date;
+                                        var isExpired =
+                                            item.ExpirationDate.HasValue &&
+                                            item.ExpirationDate.Value.Date < DateTime.Today;
 
-                                        var isLowStock = item.Quantity <= item.MinimumStock;
+                                        var isLowStock =
+                                            item.Quantity <= 5;
 
                                         <tr>
-                                            <td><strong>@item.ProductName</strong></td>
-                                            <td>@item.Quantity</td>
-                                            <td>@item.MinimumStock</td>
-                                            <td>@(item.ExpirationDate?.ToString("MMM dd, yyyy") ?? "N/A")</td>
-                                            <td>@item.LastUpdated.ToLocalTime().ToString("MMM dd, yyyy")</td>
+
                                             <td>
+                                                <strong>@item.ProductName</strong>
+                                            </td>
+
+                                            <td>@item.Quantity</td>
+
+                                            <td>
+                                                @(item.ExpirationDate?.ToString("MMM dd, yyyy") ?? "N/A")
+                                            </td>
+
+                                            <td>
+                                                @item.LastUpdated.ToLocalTime().ToString("MMM dd, yyyy")
+                                            </td>
+
+                                            <td>
+
                                                 @if (isExpired)
                                                 {
-                                                    <span class="status status-expired">Expired</span>
+                                                    <span class="status status-expired">
+                                                        Expired
+                                                    </span>
                                                 }
                                                 else if (isLowStock)
                                                 {
-                                                    <span class="status status-low">Low Stock</span>
+                                                    <span class="status status-low">
+                                                        Low Stock
+                                                    </span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="status status-good">In Stock</span>
+                                                    <span class="status status-good">
+                                                        In Stock
+                                                    </span>
                                                 }
+
                                             </td>
+
                                             <td>
+
                                                 <details>
                                                     <summary>Edit</summary>
+
                                                     <div class="inline-form">
-                                                        <form asp-action="UpdateInventory" method="post">
-                                                            <input type="hidden" name="Id" value="@item.Id" />
+
+                                                        <form asp-action="UpdateInventory"
+                                                              method="post">
+
+                                                            <input type="hidden"
+                                                                   name="Id"
+                                                                   value="@item.Id" />
 
                                                             <div class="form-group">
                                                                 <label>Quantity</label>
-                                                                <input name="Quantity" type="number"
-                                                                       min="0" max="1000000"
-                                                                       value="@item.Quantity" required />
-                                                            </div>
 
-                                                            <div class="form-group">
-                                                                <label>Minimum Stock</label>
-                                                                <input name="MinimumStock" type="number"
-                                                                       min="0" max="1000000"
-                                                                       value="@item.MinimumStock" required />
+                                                                <input name="Quantity"
+                                                                       type="number"
+                                                                       min="0"
+                                                                       max="1000000"
+                                                                       value="@item.Quantity"
+                                                                       required />
                                                             </div>
 
                                                             <div class="form-group">
                                                                 <label>Expiration Date</label>
-                                                                <input name="ExpirationDate" type="date"
+
+                                                                <input name="ExpirationDate"
+                                                                       type="date"
+                                                                       min="@DateTime.Today.ToString("yyyy-MM-dd")"
                                                                        value="@item.ExpirationDate?.ToString("yyyy-MM-dd")" />
                                                             </div>
 
-                                                            <button class="btn btn-edit" type="submit">
+                                                            <button class="btn btn-edit"
+                                                                    type="submit">
                                                                 Save Changes
                                                             </button>
+
                                                         </form>
+
                                                     </div>
+
                                                 </details>
 
                                                 <details>
                                                     <summary>Restock</summary>
+
                                                     <div class="inline-form">
-                                                        <form asp-action="RestockInventory" method="post">
-                                                            <input type="hidden" name="Id" value="@item.Id" />
+
+                                                        <form asp-action="RestockInventory"
+                                                              method="post">
+
+                                                            <input type="hidden"
+                                                                   name="Id"
+                                                                   value="@item.Id" />
 
                                                             <div class="form-group">
                                                                 <label>Quantity to Add</label>
-                                                                <input name="Quantity" type="number"
-                                                                       min="1" max="1000000"
-                                                                       placeholder="Enter quantity" required />
+
+                                                                <input name="Quantity"
+                                                                       type="number"
+                                                                       min="1"
+                                                                       max="1000000"
+                                                                       placeholder="Enter quantity"
+                                                                       required />
                                                             </div>
 
-                                                            <button class="btn btn-restock" type="submit">
+                                                            <button class="btn btn-restock"
+                                                                    type="submit">
                                                                 Confirm Restock
                                                             </button>
+
                                                         </form>
+
                                                     </div>
+
                                                 </details>
+
                                             </td>
+
                                         </tr>
                                     }
                                 }
                                 else
                                 {
-                                    <tr><td colspan="7" class="empty">No inventory records found.</td></tr>
+                                    <tr>
+                                        <td colspan="6" class="empty">
+                                            No inventory records found.
+                                        </td>
+                                    </tr>
                                 }
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 </div>
+
             </div>
 
             <!-- STOCK ALERTS TAB -->
+
             <div id="alerts" class="tab-content">
 
                 <div class="stats-grid">
+
                     <div class="stat-card">
                         <p>Total Inventory Batches</p>
                         <h2>@Model.Inventory.Count</h2>
@@ -884,20 +1054,28 @@
 
                     <div class="stat-card">
                         <p>Low Stock Batches</p>
-                        <h2 class="low-number">@Model.LowStockInventory.Count</h2>
+                        <h2 class="low-number">
+                            @Model.LowStockInventory.Count
+                        </h2>
                     </div>
 
                     <div class="stat-card">
                         <p>Expired Batches</p>
-                        <h2 class="expired-number">@Model.ExpiredInventory.Count</h2>
+                        <h2 class="expired-number">
+                            @Model.ExpiredInventory.Count
+                        </h2>
                     </div>
+
                 </div>
 
                 <div class="card">
+
                     <h3>Inventory Alerts</h3>
 
                     <div class="alert-grid">
+
                         <div class="alert-panel">
+
                             <h4>⚠ Low Stock</h4>
 
                             @if (Model.LowStockInventory.Any())
@@ -907,7 +1085,7 @@
                                     <p>
                                         <strong>@item.ProductName</strong> —
                                         @item.Quantity remaining
-                                        (Minimum: @item.MinimumStock)
+                                        (Low stock limit: 5)
                                     </p>
                                 }
                             }
@@ -915,9 +1093,11 @@
                             {
                                 <p>No low-stock inventory detected.</p>
                             }
+
                         </div>
 
                         <div class="alert-panel">
+
                             <h4>Expired Inventory</h4>
 
                             @if (Model.ExpiredInventory.Any())
@@ -926,7 +1106,8 @@
                                 {
                                     <p>
                                         <strong>@item.ProductName</strong> —
-                                        Expired @item.ExpirationDate?.ToString("MMM dd, yyyy")
+                                        Expired
+                                        @item.ExpirationDate?.ToString("MMM dd, yyyy")
                                     </p>
                                 }
                             }
@@ -934,91 +1115,21 @@
                             {
                                 <p>No expired inventory detected.</p>
                             }
+
                         </div>
+
                     </div>
+
                 </div>
+
             </div>
 
         </section>
+
     </main>
 
-    <script>
-        const tabs = document.querySelectorAll(".tab");
-        const sections = document.querySelectorAll(".tab-content");
-
-        function showTab(tabName) {
-            tabs.forEach(tab => {
-                tab.classList.toggle("active", tab.dataset.tab === tabName);
-            });
-
-            sections.forEach(section => {
-                section.classList.toggle("active", section.id === tabName);
-            });
-        }
-
-        tabs.forEach(tab => {
-            tab.addEventListener("click", () => {
-                showTab(tab.dataset.tab);
-                history.replaceState(null, "", "?tab=" + tab.dataset.tab);
-            });
-        });
-
-        showTab("@activeTab");
-
-        function setupSearch(inputId, tableId) {
-            const input = document.getElementById(inputId);
-            const table = document.getElementById(tableId);
-
-            input.addEventListener("input", function () {
-                const search = this.value.toLowerCase();
-
-                table.querySelectorAll("tbody tr").forEach(row => {
-                    row.style.display =
-                        row.innerText.toLowerCase().includes(search) ? "" : "none";
-                });
-            });
-        }
-
-        setupSearch("productSearch", "productsTable");
-        setupSearch("inventorySearch", "inventoryTable");
-    </script>
-    <script>
-    // Automatically refresh inventory and stock alerts
-    // every 15 seconds.
-
-    let hasUnsavedChanges = false;
-
-    document.querySelectorAll('form').forEach(form => {
-        form.addEventListener('input', () => {
-            hasUnsavedChanges = true;
-        });
-
-        form.addEventListener('change', () => {
-            hasUnsavedChanges = true;
-        });
-    });
-
-    setInterval(() => {
-
-        const isEditing =
-            document.querySelector(
-                'input:focus, textarea:focus, select:focus'
-            ) !== null;
-
-        const isDetailsOpen =
-            document.querySelector('details[open]') !== null;
-
-        if (
-            document.visibilityState === 'visible' &&
-            !hasUnsavedChanges &&
-            !isEditing &&
-            !isDetailsOpen
-        ) {
-            window.location.reload();
-        }
-
-    }, 15000);
-</script>
+    <script src="~/js/product-inventory.js"
+            asp-append-version="true"></script>
 
 </body>
 </html>

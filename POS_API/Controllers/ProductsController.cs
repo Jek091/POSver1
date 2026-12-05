@@ -264,7 +264,7 @@ namespace POS_API.Controllers
 
             return Ok(new
             {
-                message = "Product deactivated successfully!",
+                message = "Product removed successfully!",
                 productId = id,
                 productName = product.ProductName,
                 status = "Inactive"
