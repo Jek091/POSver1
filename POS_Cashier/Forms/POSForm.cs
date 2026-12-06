@@ -17,17 +17,24 @@ namespace POS_Cashier.Forms
 
         private readonly List<CashierProduct> _products = new();
         private readonly List<CartItem> _cart = new();
+        private int _productPage = 0;
+        private const int ProductsPerPage = 15;
 
-        private FlowLayoutPanel pnlProducts = new();
+        private TableLayoutPanel pnlProducts = new();
         private DataGridView dgvCart = new();
         private TextBox txtSearch = new();
-        private TextBox txtAmountPaid = new();
+        private NumericUpDown numAmountPaid = new();
+        private TextBoxBase? _amountTextEditor;
         private ComboBox cmbPaymentMethod = new();
 
         private Label lblCashier = new();
         private Label lblTotal = new();
+        private Label lblVat = new();
         private Label lblChange = new();
         private Label lblProductCount = new();
+        private Label lblProductPage = new();
+        private Button btnPreviousProducts = new();
+        private Button btnNextProducts = new();
 
         private Button btnProcess = new();
         private Button btnLogout = new();
@@ -52,313 +59,418 @@ namespace POS_Cashier.Forms
         private void BuildInterface()
         {
             Text = "POSync | Cashier Point of Sale";
-            Size = new Size(1250, 780);
-            MinimumSize = new Size(1050, 650);
+            Size = new Size(1280, 800);
+            MinimumSize = new Size(1080, 680);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = backgroundColor;
+            Font = new Font("Segoe UI", 9F);
 
-            // ==============================
+            Color textColor = Color.FromArgb(35, 48, 68);
+            Color mutedColor = Color.FromArgb(112, 125, 145);
+            Color borderColor = Color.FromArgb(225, 232, 242);
+            Color softBlue = Color.FromArgb(235, 243, 255);
+            Color dangerRed = Color.FromArgb(220, 53, 69);
+
             // HEADER
-            // ==============================
-
             Panel header = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 75,
-                BackColor = Color.White
+                Height = 78,
+                BackColor = Color.White,
+                Padding = new Padding(24, 0, 22, 0)
             };
 
-            Label lblTitle = new Label
+            Label lblBrand = new Label
             {
-                Text = "POSync | Point of Sale",
-                Font = new Font("Segoe UI", 19, FontStyle.Bold),
+                Text = "POSync",
+                Font = new Font("Segoe UI", 21F, FontStyle.Bold),
                 ForeColor = primaryBlue,
                 AutoSize = true,
-                Location = new Point(25, 20)
+                Location = new Point(24, 13)
             };
 
             lblCashier = new Label
             {
-                Text = "Cashier: " +
-                    (CashierSession.FullName ?? "Cashier"),
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                Text = "Cashier: " + (CashierSession.FullName ?? "Cashier"),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                ForeColor = textColor,
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
 
-            // LOGOUT BUTTON
             btnLogout = new Button
             {
-                Text = "LOGOUT",
-                Size = new Size(100, 38),
-                Location = new Point(1120, 18),
-                BackColor = Color.FromArgb(220, 53, 69),
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Text = "LOG OUT",
+                Size = new Size(104, 38),
+                BackColor = Color.FromArgb(255, 242, 243),
+                ForeColor = dangerRed,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
+            btnLogout.FlatAppearance.BorderSize = 1;
+            btnLogout.FlatAppearance.BorderColor = Color.FromArgb(255, 218, 222);
+            btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 226, 229);
+            btnLogout.Click += (s, e) => RunCashierAction(
+                () => BtnLogout_Click(s, e), "logging out");
 
-            btnLogout.FlatAppearance.BorderSize = 0;
-
-            btnLogout.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(190, 35, 50);
-
-            btnLogout.Click += BtnLogout_Click;
-
-            // RESPONSIVE HEADER POSITIONING
-            header.Resize += (s, e) =>
+            void PositionHeaderActions()
             {
                 btnLogout.Location = new Point(
-                    header.ClientSize.Width - btnLogout.Width - 20,
-                    18
-                );
+                    header.ClientSize.Width - btnLogout.Width - 22, 20);
 
                 lblCashier.Location = new Point(
-                    btnLogout.Left - lblCashier.Width - 20,
-                    27
-                );
-            };
+                    btnLogout.Left - lblCashier.Width - 22, 29);
+            }
 
-            header.Controls.Add(lblTitle);
+            header.Resize += (s, e) => PositionHeaderActions();
+            header.Controls.Add(lblBrand);
+
             header.Controls.Add(lblCashier);
             header.Controls.Add(btnLogout);
 
-            // Set initial positions
-            header.PerformLayout();
-
-            // ==============================
-            // MAIN CONTENT
-            // ==============================
-
+            // MAIN WORK AREA
             Panel main = new Panel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(15)
+                Padding = new Padding(18),
+                BackColor = backgroundColor
             };
 
-            // ==============================
-            // LEFT SIDE: PRODUCTS
-            // ==============================
-
+            // PRODUCT AREA
             Panel productPanel = new Panel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Color.White,
-                Padding = new Padding(15)
+                Padding = new Padding(18),
+                BorderStyle = BorderStyle.FixedSingle
             };
 
             Label lblProducts = new Label
             {
                 Text = "Available Products",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(31, 41, 55),
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                ForeColor = textColor,
                 Dock = DockStyle.Top,
-                Height = 40
+                Height = 43,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             txtSearch = new TextBox
             {
-                PlaceholderText = "Search products...",
-                Font = new Font("Segoe UI", 11),
+                PlaceholderText = "  Search by product name...",
+                Font = new Font("Segoe UI", 10.5F),
                 Dock = DockStyle.Top,
-                Height = 35
+                Height = 38,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(249, 251, 255),
+                ForeColor = textColor
             };
-
-            txtSearch.TextChanged += (s, e) => DisplayProducts();
+            txtSearch.TextChanged += (s, e) => RunCashierAction(() =>
+            {
+                _productPage = 0;
+                DisplayProducts();
+            }, "searching products");
 
             lblProductCount = new Label
             {
                 Text = "Loading products...",
-                Font = new Font("Segoe UI", 9),
-                ForeColor = Color.Gray,
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = mutedColor,
                 Dock = DockStyle.Top,
-                Height = 30,
+                Height = 34,
                 TextAlign = ContentAlignment.MiddleLeft
             };
 
-            pnlProducts = new FlowLayoutPanel
+            pnlProducts = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                AutoScroll = true,
-                Padding = new Padding(5),
+                ColumnCount = 5,
+                RowCount = 3,
+                Padding = new Padding(6),
                 BackColor = Color.White,
-                WrapContents = true
+                GrowStyle = TableLayoutPanelGrowStyle.FixedSize
             };
+            for (int column = 0; column < 5; column++)
+                pnlProducts.ColumnStyles.Add(
+                    new ColumnStyle(SizeType.Percent, 20F));
+            for (int row = 0; row < 3; row++)
+                pnlProducts.RowStyles.Add(
+                    new RowStyle(SizeType.Percent, 33.333F));
+
+            TableLayoutPanel productPager = new TableLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 54,
+                BackColor = Color.White,
+                ColumnCount = 3,
+                RowCount = 1,
+                Padding = new Padding(4)
+            };
+            productPager.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92F));
+            productPager.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            productPager.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92F));
+            productPager.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            btnPreviousProducts = new Button
+            {
+                Text = "◀",
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI Symbol", 14F, FontStyle.Bold),
+                ForeColor = Color.White,
+                BackColor = primaryBlue,
+                FlatStyle = FlatStyle.Flat,
+                Enabled = false,
+                AccessibleName = "Previous product page",
+                Margin = new Padding(4)
+            };
+            btnPreviousProducts.FlatAppearance.BorderSize = 0;
+            btnNextProducts = new Button
+            {
+                Text = "▶",
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI Symbol", 14F, FontStyle.Bold),
+                ForeColor = Color.White,
+                BackColor = primaryBlue,
+                FlatStyle = FlatStyle.Flat,
+                AccessibleName = "Next product page",
+                Margin = new Padding(4)
+            };
+            btnNextProducts.FlatAppearance.BorderSize = 0;
+            lblProductPage = new Label
+            {
+                Text = "Page 1 of 1",
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = mutedColor
+            };
+            btnPreviousProducts.Click += (s, e) => RunCashierAction(
+                () => ChangeProductPage(-1), "changing product page");
+            btnNextProducts.Click += (s, e) => RunCashierAction(
+                () => ChangeProductPage(1), "changing product page");
+            productPager.Controls.Add(btnPreviousProducts, 0, 0);
+            productPager.Controls.Add(lblProductPage, 1, 0);
+            productPager.Controls.Add(btnNextProducts, 2, 0);
 
             productPanel.Controls.Add(pnlProducts);
+            productPanel.Controls.Add(productPager);
             productPanel.Controls.Add(lblProductCount);
             productPanel.Controls.Add(txtSearch);
             productPanel.Controls.Add(lblProducts);
 
-            // ==============================
-            // RIGHT SIDE: CART AND PAYMENT
-            // ==============================
-
+            // CART AND CHECKOUT AREA
             Panel cartPanel = new Panel
             {
                 Dock = DockStyle.Right,
-                Width = 440,
+                Width = 455,
                 BackColor = Color.White,
-                Padding = new Padding(15)
+                Padding = new Padding(17),
+                BorderStyle = BorderStyle.FixedSingle
             };
 
             Label lblCartTitle = new Label
             {
                 Text = "Shopping Cart",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                ForeColor = textColor,
                 Dock = DockStyle.Top,
-                Height = 40
+                Height = 43,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             dgvCart = new DataGridView
             {
                 Dock = DockStyle.Top,
-                Height = 280,
+                Height = 255,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 ReadOnly = true,
                 MultiSelect = false,
-                SelectionMode =
-                    DataGridViewSelectionMode.FullRowSelect,
-                AutoSizeColumnsMode =
-                    DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None,
-                Font = new Font("Segoe UI", 9)
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = borderColor,
+                Font = new Font("Segoe UI", 9F),
+                EnableHeadersVisualStyles = false,
+                ColumnHeadersHeight = 38,
+                RowTemplate = { Height = 34 },
+                AllowUserToResizeRows = false
             };
+
+            dgvCart.ColumnHeadersDefaultCellStyle.BackColor = primaryBlue;
+            dgvCart.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvCart.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 9F, FontStyle.Bold);
+            dgvCart.ColumnHeadersDefaultCellStyle.SelectionBackColor = primaryBlue;
+            dgvCart.DefaultCellStyle.BackColor = Color.White;
+            dgvCart.DefaultCellStyle.ForeColor = textColor;
+            dgvCart.DefaultCellStyle.SelectionBackColor = softBlue;
+            dgvCart.DefaultCellStyle.SelectionForeColor = primaryBlue;
+            dgvCart.DefaultCellStyle.Padding = new Padding(5, 2, 5, 2);
+            dgvCart.AlternatingRowsDefaultCellStyle.BackColor =
+                Color.FromArgb(248, 250, 253);
 
             dgvCart.Columns.Add("ProductId", "Product ID");
             dgvCart.Columns.Add("ProductName", "Product");
             dgvCart.Columns.Add("Price", "Price");
             dgvCart.Columns.Add("Quantity", "Qty");
             dgvCart.Columns.Add("Subtotal", "Subtotal");
-
             dgvCart.Columns["ProductId"]!.Visible = false;
 
-            // REMOVE ITEM BUTTON
+            // CART ACTIONS
             Button btnRemove = new Button
             {
-                Text = "Remove Selected Item",
+                Text = "REMOVE SELECTED ITEM",
                 Dock = DockStyle.Top,
-                Height = 35,
-                BackColor = Color.FromArgb(220, 53, 69),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                Height = 38,
+                BackColor = Color.FromArgb(255, 242, 243),
+                ForeColor = dangerRed,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
             };
+            btnRemove.FlatAppearance.BorderSize = 1;
+            btnRemove.FlatAppearance.BorderColor = Color.FromArgb(255, 218, 222);
+            btnRemove.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 226, 229);
+            btnRemove.Click += (s, e) => RunCashierAction(
+                () => BtnRemove_Click(s, e), "removing a cart item");
 
-            btnRemove.FlatAppearance.BorderSize = 0;
-            btnRemove.Click += BtnRemove_Click;
-
-            // EDIT QUANTITY BUTTON
             Button btnEditQuantity = new Button
             {
-                Text = "Edit Quantity",
+                Text = "EDIT QUANTITY",
                 Dock = DockStyle.Top,
-                Height = 35,
-                BackColor = primaryBlue,
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                Height = 38,
+                BackColor = softBlue,
+                ForeColor = primaryBlue,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
             };
+            btnEditQuantity.FlatAppearance.BorderSize = 1;
+            btnEditQuantity.FlatAppearance.BorderColor = Color.FromArgb(210, 226, 250);
+            btnEditQuantity.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(220, 235, 255);
+            btnEditQuantity.Click += (s, e) => RunCashierAction(
+                () => BtnEditQuantity_Click(s, e), "editing a cart quantity");
 
-            btnEditQuantity.FlatAppearance.BorderSize = 0;
-            btnEditQuantity.Click += BtnEditQuantity_Click;
-
-            // TOTAL
             lblTotal = new Label
             {
-                Text = "Total: ₱0.00",
-                Font = new Font("Segoe UI", 18, FontStyle.Bold),
+                Text = "TOTAL: ₱0.00",
+                Font = new Font("Segoe UI", 19F, FontStyle.Bold),
                 ForeColor = primaryBlue,
                 Dock = DockStyle.Top,
-                Height = 50,
+                Height = 58,
                 TextAlign = ContentAlignment.MiddleRight
             };
 
-            // PAYMENT METHOD
+            lblVat = new Label
+            {
+                Text = "VAT (12%): ₱0.00",
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                ForeColor = mutedColor,
+                Dock = DockStyle.Top,
+                Height = 28,
+                TextAlign = ContentAlignment.MiddleRight
+            };
+
             Label lblPayment = new Label
             {
-                Text = "Payment Method",
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                Text = "PAYMENT METHOD",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = mutedColor,
                 Dock = DockStyle.Top,
-                Height = 25
+                Height = 25,
+                TextAlign = ContentAlignment.BottomLeft
             };
 
             cmbPaymentMethod = new ComboBox
             {
                 Dock = DockStyle.Top,
-                Font = new Font("Segoe UI", 11),
-                DropDownStyle = ComboBoxStyle.DropDownList
+                Font = new Font("Segoe UI", 10.5F),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                BackColor = Color.White,
+                ForeColor = textColor,
+                FlatStyle = FlatStyle.Flat
             };
-
-            cmbPaymentMethod.Items.AddRange(
-                new object[] { "Cash", "GCash", "Card" }
-            );
-
+            cmbPaymentMethod.Items.AddRange(new object[] { "Cash", "GCash", "Card" });
             cmbPaymentMethod.SelectedIndex = 0;
+            cmbPaymentMethod.SelectedIndexChanged += (s, e) =>
+                RunCashierAction(UpdateChange, "updating the payment method");
 
-            cmbPaymentMethod.SelectedIndexChanged +=
-                (s, e) => UpdateChange();
-
-            // AMOUNT PAID
             Label lblAmount = new Label
             {
-                Text = "Amount Paid",
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                Text = "AMOUNT PAID",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = mutedColor,
                 Dock = DockStyle.Top,
-                Height = 25
+                Height = 27,
+                TextAlign = ContentAlignment.BottomLeft
             };
 
-            txtAmountPaid = new TextBox
+            numAmountPaid = new NumericUpDown
             {
                 Dock = DockStyle.Top,
-                Font = new Font("Segoe UI", 12),
-                PlaceholderText = "Enter amount paid"
+                Font = new Font("Segoe UI", 12F),
+                Minimum = 0m,
+                Maximum = 9999999.99m,
+                DecimalPlaces = 2,
+                ThousandsSeparator = false,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(249, 251, 255),
+                ForeColor = textColor
             };
+            numAmountPaid.ValueChanged += (s, e) =>
+                RunCashierAction(UpdateChange, "updating the payment amount");
+            numAmountPaid.TextChanged += (s, e) =>
+                RunCashierAction(
+                    UpdateChangeFromEditor,
+                    "updating the payment amount");
+            numAmountPaid.HandleCreated += (s, e) =>
+                SetAmountEditorMaxLength(numAmountPaid, 10);
+            numAmountPaid.ControlAdded += (s, e) =>
+                SetAmountEditorMaxLength(numAmountPaid, 10);
 
-            txtAmountPaid.TextChanged +=
-                (s, e) => UpdateChange();
-
-            // CHANGE
             lblChange = new Label
             {
                 Text = "Change: ₱0.00",
-                Font = new Font("Segoe UI", 12, FontStyle.Bold),
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(25, 135, 84),
                 Dock = DockStyle.Top,
-                Height = 40,
+                Height = 42,
                 TextAlign = ContentAlignment.MiddleRight
             };
 
-            // PROCESS TRANSACTION BUTTON
             btnProcess = new Button
             {
                 Text = "PROCESS TRANSACTION",
                 Dock = DockStyle.Top,
-                Height = 50,
+                Height = 52,
                 BackColor = primaryBlue,
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 11, FontStyle.Bold),
-                FlatStyle = FlatStyle.Flat
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
             };
-
             btnProcess.FlatAppearance.BorderSize = 0;
-
+            btnProcess.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(13, 68, 151);
             btnProcess.Click += async (s, e) =>
-                await ProcessTransactionAsync();
+                await RunCashierActionAsync(
+                    ProcessTransactionAsync, "processing transaction");
 
-            // ADD CONTROLS IN REVERSE ORDER
-            // BECAUSE DOCK IS TOP
-
+            // DockStyle.Top controls are added in reverse visual order.
             cartPanel.Controls.Add(btnProcess);
             cartPanel.Controls.Add(lblChange);
-            cartPanel.Controls.Add(txtAmountPaid);
+            cartPanel.Controls.Add(numAmountPaid);
             cartPanel.Controls.Add(lblAmount);
             cartPanel.Controls.Add(cmbPaymentMethod);
             cartPanel.Controls.Add(lblPayment);
             cartPanel.Controls.Add(lblTotal);
+            cartPanel.Controls.Add(lblVat);
             cartPanel.Controls.Add(btnRemove);
             cartPanel.Controls.Add(btnEditQuantity);
             cartPanel.Controls.Add(dgvCart);
@@ -369,6 +481,31 @@ namespace POS_Cashier.Forms
 
             Controls.Add(main);
             Controls.Add(header);
+
+            // Set right-aligned header controls after the header has its initial size.
+            PositionHeaderControls(header, btnLogout, lblCashier);
+        }
+
+        private static void PositionHeaderControls(
+            Panel header, Button logoutButton, Label cashierLabel)
+        {
+            logoutButton.Location = new Point(
+                header.ClientSize.Width - logoutButton.Width - 22, 20);
+
+            cashierLabel.Location = new Point(
+                logoutButton.Left - cashierLabel.Width - 22, 29);
+        }
+
+        private static void StyleProductButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.BackColor = Color.FromArgb(20, 85, 184);
+            button.ForeColor = Color.White;
+            button.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+            button.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(13, 68, 151);
         }
 
         // ==============================
@@ -427,70 +564,130 @@ namespace POS_Cashier.Forms
             var filteredProducts = _products
                 .Where(p => p.ProductName.Contains(
                     search,
-                    StringComparison.OrdinalIgnoreCase
-                ))
+                    StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            lblProductCount.Text =
-                $"Products found: {filteredProducts.Count}";
+            int pageCount = Math.Max(
+                1,
+                (int)Math.Ceiling(filteredProducts.Count / (double)ProductsPerPage));
+            _productPage = Math.Clamp(_productPage, 0, pageCount - 1);
+            int firstProduct = _productPage * ProductsPerPage;
+            var pageProducts = filteredProducts
+                .Skip(firstProduct)
+                .Take(ProductsPerPage)
+                .ToList();
 
-            foreach (var product in filteredProducts)
+            lblProductCount.Text = filteredProducts.Count == 0
+                ? "Showing 0 products"
+                : $"Showing {firstProduct + 1}–{firstProduct + pageProducts.Count} of {filteredProducts.Count} products";
+            lblProductPage.Text = $"Page {_productPage + 1} of {pageCount}";
+            btnPreviousProducts.Enabled = _productPage > 0;
+            btnNextProducts.Enabled = _productPage < pageCount - 1;
+
+            for (int index = 0; index < pageProducts.Count; index++)
             {
+                CashierProduct product = pageProducts[index];
                 Panel card = new Panel
                 {
-                    Size = new Size(190, 150),
-                    BackColor = backgroundColor,
+                    Dock = DockStyle.Fill,
+                    BackColor = Color.FromArgb(248, 250, 254),
                     Margin = new Padding(8),
-                    Padding = new Padding(10)
+                    Padding = new Padding(12),
+                    BorderStyle = BorderStyle.FixedSingle
                 };
 
                 Label name = new Label
                 {
                     Text = product.ProductName,
-                    Font = new Font("Segoe UI", 12, FontStyle.Bold),
-                    ForeColor = primaryBlue,
-                    Location = new Point(10, 10),
-                    Size = new Size(165, 30)
+                    Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(35, 48, 68),
+                    Dock = DockStyle.Top,
+                    Height = 42,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    AutoEllipsis = true
                 };
 
                 Label price = new Label
                 {
                     Text = $"₱{product.Price:N2}",
-                    Font = new Font("Segoe UI", 12, FontStyle.Bold),
-                    Location = new Point(10, 45),
-                    AutoSize = true
+                    Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                    ForeColor = primaryBlue,
+                    Dock = DockStyle.Top,
+                    Height = 42,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    AutoEllipsis = true
                 };
+
+                bool inStock = product.AvailableQuantity > 0;
 
                 Label stock = new Label
                 {
-                    Text = $"Stock: {product.AvailableQuantity}",
-                    Font = new Font("Segoe UI", 9),
-                    ForeColor = Color.Gray,
-                    Location = new Point(10, 75),
-                    AutoSize = true
+                    Text = inStock
+                        ? $"Available stock: {product.AvailableQuantity}"
+                        : "OUT OF STOCK",
+                    Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                    ForeColor = inStock
+                        ? Color.FromArgb(25, 135, 84)
+                        : Color.FromArgb(220, 53, 69),
+                    Dock = DockStyle.Top,
+                    Height = 44,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    AutoEllipsis = false
                 };
 
                 Button btnAdd = new Button
                 {
-                    Text = "ADD TO CART",
-                    Location = new Point(10, 105),
-                    Size = new Size(165, 32),
-                    BackColor = primaryBlue,
-                    ForeColor = Color.White,
-                    FlatStyle = FlatStyle.Flat,
-                    Enabled = product.AvailableQuantity > 0
+                    Text = inStock ? "+  ADD TO CART" : "OUT OF STOCK",
+                    Dock = DockStyle.Bottom,
+                    Height = 44,
+                    Enabled = inStock
                 };
 
-                btnAdd.FlatAppearance.BorderSize = 0;
-                btnAdd.Click += (s, e) => AddToCart(product);
+                StyleProductButton(btnAdd);
+                if (!inStock)
+                {
+                    btnAdd.BackColor = Color.FromArgb(225, 230, 238);
+                    btnAdd.ForeColor = Color.FromArgb(120, 130, 145);
+                    btnAdd.FlatAppearance.MouseOverBackColor =
+                        Color.FromArgb(225, 230, 238);
+                }
 
-                card.Controls.Add(name);
-                card.Controls.Add(price);
-                card.Controls.Add(stock);
+                btnAdd.Click += (s, e) => RunCashierAction(
+                    () => AddToCart(product), "adding a product to the cart");
+
                 card.Controls.Add(btnAdd);
+                card.Controls.Add(stock);
+                card.Controls.Add(price);
+                card.Controls.Add(name);
 
-                pnlProducts.Controls.Add(card);
+                pnlProducts.Controls.Add(card, index % 5, index / 5);
             }
+
+            if (filteredProducts.Count == 0)
+            {
+                Label emptyState = new Label
+                {
+                    Text = string.IsNullOrWhiteSpace(search)
+                        ? "No products are currently available."
+                        : "No products match your search.",
+                    Font = new Font("Segoe UI", 10F),
+                    ForeColor = Color.FromArgb(112, 125, 145),
+                    AutoSize = false,
+                    Margin = new Padding(12)
+                };
+
+                emptyState.Dock = DockStyle.Fill;
+                emptyState.TextAlign = ContentAlignment.MiddleCenter;
+                pnlProducts.Controls.Add(emptyState, 0, 0);
+                pnlProducts.SetColumnSpan(emptyState, 5);
+                pnlProducts.SetRowSpan(emptyState, 3);
+            }
+        }
+
+        private void ChangeProductPage(int direction)
+        {
+            _productPage += direction;
+            DisplayProducts();
         }
 
         // ==============================
@@ -507,7 +704,7 @@ namespace POS_Cashier.Forms
             {
                 if (existing.Quantity >= product.AvailableQuantity)
                 {
-                    MessageBox.Show("Not enough stock available.");
+                    ShowCashierMessage("Not enough stock available.");
                     return;
                 }
 
@@ -517,7 +714,7 @@ namespace POS_Cashier.Forms
             {
                 if (product.AvailableQuantity <= 0)
                 {
-                    MessageBox.Show("This product is out of stock.");
+                    ShowCashierMessage("This product is out of stock.");
                     return;
                 }
 
@@ -537,7 +734,7 @@ namespace POS_Cashier.Forms
         {
             if (dgvCart.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an item to remove.");
+                ShowCashierMessage("Please select an item to remove.");
                 return;
             }
 
@@ -554,7 +751,7 @@ namespace POS_Cashier.Forms
         {
             if (dgvCart.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an item to edit.");
+                ShowCashierMessage("Please select an item to edit.");
                 return;
             }
 
@@ -568,9 +765,7 @@ namespace POS_Cashier.Forms
 
             if (item == null)
             {
-                MessageBox.Show(
-                    "The selected cart item could not be found."
-                );
+                ShowCashierMessage("The selected cart item could not be found.");
                 return;
             }
 
@@ -580,17 +775,14 @@ namespace POS_Cashier.Forms
 
             if (product == null)
             {
-                MessageBox.Show(
-                    "Product information could not be found. Please reload the products."
-                );
+                ShowCashierMessage(
+                    "Product information could not be found. Please reload the products.");
                 return;
             }
 
             if (product.AvailableQuantity <= 0)
             {
-                MessageBox.Show(
-                    "This product is currently out of stock."
-                );
+                ShowCashierMessage("This product is currently out of stock.");
                 return;
             }
 
@@ -678,8 +870,11 @@ namespace POS_Cashier.Forms
                 );
             }
 
-            decimal total = _cart.Sum(x => x.Subtotal);
+            decimal subtotal = _cart.Sum(x => x.Subtotal);
+            decimal vat = CalculateVat(subtotal);
+            decimal total = subtotal + vat;
 
+            lblVat.Text = $"VAT (12%): ₱{vat:N2}";
             lblTotal.Text = $"Total: ₱{total:N2}";
 
             UpdateChange();
@@ -691,23 +886,42 @@ namespace POS_Cashier.Forms
 
         private void UpdateChange()
         {
-            decimal total = _cart.Sum(x => x.Subtotal);
+            UpdateChange(numAmountPaid.Value);
+        }
+
+        private void UpdateChangeFromEditor()
+        {
+            decimal amountPaid = numAmountPaid.Value;
+            string? input = _amountTextEditor?.Text;
+            if (decimal.TryParse(
+                input,
+                NumberStyles.Number,
+                CultureInfo.CurrentCulture,
+                out decimal typedAmount))
+            {
+                amountPaid = Math.Max(
+                    numAmountPaid.Minimum,
+                    Math.Min(typedAmount, numAmountPaid.Maximum));
+            }
+            else if (string.IsNullOrWhiteSpace(input))
+            {
+                amountPaid = 0m;
+            }
+
+            UpdateChange(amountPaid);
+        }
+
+        private void UpdateChange(decimal amountPaid)
+        {
+            decimal subtotal = _cart.Sum(x => x.Subtotal);
+            decimal total = subtotal + CalculateVat(subtotal);
 
             string paymentMethod =
                 cmbPaymentMethod.SelectedItem?.ToString() ?? "Cash";
 
             if (paymentMethod == "Cash")
             {
-                txtAmountPaid.ReadOnly = false;
-
-                if (!TryParsePaymentAmount(
-                    txtAmountPaid.Text,
-                    out decimal amountPaid
-                ))
-                {
-                    amountPaid = 0m;
-                }
-
+                numAmountPaid.ReadOnly = false;
                 decimal change = amountPaid - total;
 
                 lblChange.Text = change >= 0
@@ -716,35 +930,19 @@ namespace POS_Cashier.Forms
             }
             else
             {
-                txtAmountPaid.ReadOnly = true;
-
-                txtAmountPaid.Text = total.ToString(
-                    "0.00",
-                    CultureInfo.InvariantCulture
-                );
+                numAmountPaid.ReadOnly = true;
+                numAmountPaid.Value = Math.Min(total, numAmountPaid.Maximum);
 
                 lblChange.Text = "Change: ₱0.00";
             }
         }
 
-        private static bool TryParsePaymentAmount(
-            string value,
-            out decimal amount
-        )
+        private static decimal CalculateVat(decimal subtotal)
         {
-            return decimal.TryParse(
-                       value,
-                       NumberStyles.Number,
-                       CultureInfo.CurrentCulture,
-                       out amount
-                   )
-                   ||
-                   decimal.TryParse(
-                       value,
-                       NumberStyles.Number,
-                       CultureInfo.InvariantCulture,
-                       out amount
-                   );
+            return decimal.Round(
+                subtotal * 0.12m,
+                2,
+                MidpointRounding.AwayFromZero);
         }
 
         // ==============================
@@ -755,11 +953,12 @@ namespace POS_Cashier.Forms
         {
             if (_cart.Count == 0)
             {
-                MessageBox.Show("Your shopping cart is empty.");
+                ShowCashierMessage("Your shopping cart is empty.");
                 return;
             }
 
-            decimal total = _cart.Sum(x => x.Subtotal);
+            decimal subtotal = _cart.Sum(x => x.Subtotal);
+            decimal total = subtotal + CalculateVat(subtotal);
 
             string paymentMethod =
                 cmbPaymentMethod.SelectedItem?.ToString() ?? "Cash";
@@ -768,26 +967,20 @@ namespace POS_Cashier.Forms
 
             if (paymentMethod == "Cash")
             {
-                if (!TryParsePaymentAmount(
-                    txtAmountPaid.Text,
-                    out amountPaid
-                ) || amountPaid <= 0)
+                amountPaid = GetCurrentAmountPaid();
+                if (amountPaid <= 0)
                 {
-                    MessageBox.Show(
-                        "Please enter a valid payment amount."
-                    );
+                    ShowCashierMessage("Please enter a valid payment amount.");
 
-                    txtAmountPaid.Focus();
+                    numAmountPaid.Focus();
                     return;
                 }
 
                 if (amountPaid < total)
                 {
-                    MessageBox.Show(
-                        "Insufficient payment amount."
-                    );
+                    ShowCashierMessage("Insufficient payment amount.");
 
-                    txtAmountPaid.Focus();
+                    numAmountPaid.Focus();
                     return;
                 }
             }
@@ -795,10 +988,7 @@ namespace POS_Cashier.Forms
             {
                 amountPaid = total;
 
-                txtAmountPaid.Text = total.ToString(
-                    "0.00",
-                    CultureInfo.InvariantCulture
-                );
+                numAmountPaid.Value = Math.Min(total, numAmountPaid.Maximum);
             }
 
             DialogResult confirm = MessageBox.Show(
@@ -840,7 +1030,7 @@ namespace POS_Cashier.Forms
                 ShowReceipt(result);
 
                 _cart.Clear();
-                txtAmountPaid.Clear();
+                numAmountPaid.Value = 0m;
 
                 UpdateCart();
 
@@ -868,28 +1058,97 @@ namespace POS_Cashier.Forms
 
         private void ShowReceipt(TransactionApiResponse result)
         {
-            string receipt =
-                "             POSync\n" +
-                "          SALES RECEIPT\n" +
-                "--------------------------------\n" +
-                $"Transaction: {result.TransactionNumber}\n" +
-                $"Cashier: {CashierSession.FullName}\n" +
-                $"Date: {result.TransactionDate:yyyy-MM-dd HH:mm:ss}\n" +
-                "--------------------------------\n" +
-                $"TOTAL: ₱{result.TotalAmount:N2}\n" +
-                $"Payment: {result.PaymentMethod}\n" +
-                $"Amount Paid: ₱{result.AmountPaid:N2}\n" +
-                $"Change: ₱{result.Change:N2}\n" +
-                "--------------------------------\n" +
-                "       THANK YOU!\n" +
-                "       COME AGAIN!";
+            using (TransactionSuccessForm successForm =
+                   new TransactionSuccessForm(result))
+            {
+                successForm.ShowDialog(this);
+            }
+        }
 
+        private void RunCashierAction(Action action, string operation)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                ShowCashierError(ex, operation);
+            }
+        }
+
+        private async Task RunCashierActionAsync(
+            Func<Task> action,
+            string operation)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                ShowCashierError(ex, operation);
+            }
+        }
+
+        private void ShowCashierError(Exception exception, string operation)
+        {
             MessageBox.Show(
-                receipt,
-                "Transaction Successful",
+                $"An error occurred while {operation}.\n\n{exception.Message}",
+                "POSync Error",
                 MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowCashierMessage(string message)
+        {
+            MessageBox.Show(
+                message,
+                "POSync",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+
+        private void SetAmountEditorMaxLength(
+            Control control,
+            int maxLength)
+        {
+            foreach (Control child in control.Controls)
+            {
+                if (child is TextBoxBase textEditor)
+                {
+                    textEditor.MaxLength = maxLength;
+                    if (!ReferenceEquals(_amountTextEditor, textEditor))
+                    {
+                        _amountTextEditor = textEditor;
+                        textEditor.TextChanged += (s, e) =>
+                            RunCashierAction(
+                                UpdateChangeFromEditor,
+                                "updating the payment amount");
+                    }
+                }
+
+                if (child.HasChildren)
+                {
+                    SetAmountEditorMaxLength(child, maxLength);
+                }
+            }
+        }
+
+        private decimal GetCurrentAmountPaid()
+        {
+            if (decimal.TryParse(
+                _amountTextEditor?.Text,
+                NumberStyles.Number,
+                CultureInfo.CurrentCulture,
+                out decimal typedAmount))
+            {
+                return Math.Max(
+                    numAmountPaid.Minimum,
+                    Math.Min(typedAmount, numAmountPaid.Maximum));
+            }
+
+            return numAmountPaid.Value;
         }
 
         // ==============================

@@ -17,6 +17,9 @@ namespace POS_Cashier.Models
         [JsonPropertyName("totalAmount")]
         public decimal TotalAmount { get; set; }
 
+        [JsonPropertyName("vatAmount")]
+        public decimal VatAmount { get; set; }
+
         [JsonPropertyName("amountPaid")]
         public decimal AmountPaid { get; set; }
 

@@ -130,7 +130,7 @@ public TransactionsController(
                 var stockDeductions =
                     new List<(string InventoryId, int Quantity)>();
 
-                decimal totalAmount = 0;
+                decimal subtotalAmount = 0;
 
                 var today = DateTime.UtcNow.Date;
 
@@ -230,7 +230,7 @@ public TransactionsController(
                     decimal subtotal =
                         product.Price * item.Quantity;
 
-                    totalAmount += subtotal;
+                    subtotalAmount += subtotal;
 
                     transactionItems.Add(new TransactionItem
                     {
@@ -241,6 +241,12 @@ public TransactionsController(
                         Subtotal = subtotal
                     });
                 }
+
+                decimal vatAmount = decimal.Round(
+                    subtotalAmount * 0.12m,
+                    2,
+                    MidpointRounding.AwayFromZero);
+                decimal totalAmount = subtotalAmount + vatAmount;
 
                 // CHECK PAYMENT
                 if (request.AmountPaid < totalAmount)
@@ -323,6 +329,7 @@ public TransactionsController(
                     CashierId = cashierId,
                     CashierUsername = cashierUsername ?? "",
                     Items = transactionItems,
+                    VatAmount = vatAmount,
                     TotalAmount = totalAmount,
                     AmountPaid = request.AmountPaid,
                     Change = change,
@@ -356,6 +363,7 @@ public TransactionsController(
                     transactionNumber = transaction.TransactionNumber,
                     cashier = transaction.CashierUsername,
                     items = transaction.Items,
+                    vatAmount = transaction.VatAmount,
                     totalAmount = transaction.TotalAmount,
                     amountPaid = transaction.AmountPaid,
                     change = transaction.Change,

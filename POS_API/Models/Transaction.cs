@@ -26,6 +26,9 @@ namespace POS_API.Models
         [BsonElement("totalAmount")]
         public decimal TotalAmount { get; set; }
 
+        [BsonElement("vatAmount")]
+        public decimal VatAmount { get; set; }
+
         [BsonElement("amountPaid")]
         public decimal AmountPaid { get; set; }
 

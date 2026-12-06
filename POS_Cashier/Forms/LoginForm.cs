@@ -129,9 +129,35 @@ namespace POS_Cashier
             txtPassword = new TextBox
             {
                 Font = new Font("Segoe UI", 11),
-                Size = new Size(300, 30),
+                Size = new Size(236, 30),
                 Location = new Point(45, 200),
                 UseSystemPasswordChar = true
+            };
+
+            bool passwordVisible = false;
+            Button btnTogglePassword = new Button
+            {
+                Text = "SHOW",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Size = new Size(72, 30),
+                Location = new Point(289, 200),
+                BackColor = Color.FromArgb(235, 243, 255),
+                ForeColor = Color.FromArgb(20, 85, 184),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                AccessibleName = "Show password"
+            };
+            btnTogglePassword.FlatAppearance.BorderSize = 0;
+            btnTogglePassword.Click += (s, e) =>
+            {
+                passwordVisible = !passwordVisible;
+                txtPassword.UseSystemPasswordChar = !passwordVisible;
+                btnTogglePassword.Text = passwordVisible ? "HIDE" : "SHOW";
+                btnTogglePassword.AccessibleName = passwordVisible
+                    ? "Hide password"
+                    : "Show password";
+                txtPassword.Focus();
+                txtPassword.SelectionStart = txtPassword.TextLength;
             };
 
             // LOGIN BUTTON
@@ -158,9 +184,9 @@ namespace POS_Cashier
                 Font = new Font("Segoe UI", 9),
                 ForeColor = Color.Firebrick,
                 AutoSize = false,
-                Size = new Size(400, 40),
+                Size = new Size(600, 40),
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(0, 500)
+                Location = new Point((ClientSize.Width - 600) / 2, 500)
             };
 
             // ADD CONTROLS
@@ -170,6 +196,7 @@ namespace POS_Cashier
             loginPanel.Controls.Add(txtUsername);
             loginPanel.Controls.Add(lblPassword);
             loginPanel.Controls.Add(txtPassword);
+            loginPanel.Controls.Add(btnTogglePassword);
             loginPanel.Controls.Add(btnLogin);
 
             Controls.Add(picLogo);
