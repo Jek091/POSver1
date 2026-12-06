@@ -13,5 +13,11 @@ namespace POS_API.DTOs
 
         [Range(typeof(decimal), "0.01", "999999999")]
         public decimal Price { get; set; }
+
+        [Range(0, 1000000, ErrorMessage = "Initial quantity must be between 0 and 1,000,000.")]
+        public int InitialQuantity { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? ExpirationDate { get; set; }
     }
 }

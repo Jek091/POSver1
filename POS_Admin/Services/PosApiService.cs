@@ -1,4 +1,4 @@
-﻿
+
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using POS_Admin.Models;
@@ -33,20 +33,6 @@ namespace POS_Admin.Services
             return await response.Content
                 .ReadFromJsonAsync<LoginApiResponse>();
         }
-
-
-        public async Task<List<ActivityLogViewModel>> GetActivityLogsAsync(
-            string token)
-        {
-            var result = await GetApiDataAsync<List<ActivityLogViewModel>>(
-                "api/TransactionLogs",
-                token
-            );
-
-            return result ?? new List<ActivityLogViewModel>();
-        }
-
-
 
         // =====================================================
         // GENERIC GET REQUEST
@@ -97,10 +83,26 @@ namespace POS_Admin.Services
         }
 
         // =====================================================
-        // PRODUCT MANAGEMENT METHODS
+        // ACTIVITY LOGS
+        // =====================================================
+
+        public async Task<List<ActivityLogViewModel>> GetActivityLogsAsync(
+            string token)
+        {
+            var result = await GetApiDataAsync<List<ActivityLogViewModel>>(
+                "api/TransactionLogs",
+                token
+            );
+
+            return result ?? new List<ActivityLogViewModel>();
+        }
+
+        // =====================================================
+        // PRODUCT MANAGEMENT
         // =====================================================
 
         // GET ALL PRODUCTS
+
         public async Task<List<ProductItemViewModel>> GetProductsAsync(
             string token)
         {
@@ -113,6 +115,7 @@ namespace POS_Admin.Services
         }
 
         // GET ONE PRODUCT
+
         public async Task<ProductItemViewModel?> GetProductByIdAsync(
             string id,
             string token)
@@ -124,6 +127,7 @@ namespace POS_Admin.Services
         }
 
         // ADD PRODUCT
+
         public async Task<(bool Success, string Message)> AddProductAsync(
             ProductFormViewModel model,
             string token)
@@ -135,13 +139,16 @@ namespace POS_Admin.Services
                 {
                     productName = model.ProductName,
                     description = model.Description,
-                    price = model.Price
+                    price = model.Price,
+                    initialQuantity = model.InitialQuantity,
+                    expirationDate = model.ExpirationDate
                 },
                 token
             );
         }
 
         // UPDATE PRODUCT
+
         public async Task<(bool Success, string Message)> UpdateProductAsync(
             EditProductViewModel model,
             string token)
@@ -153,14 +160,16 @@ namespace POS_Admin.Services
                 {
                     productName = model.ProductName,
                     description = model.Description,
-                    price = model.Price
+                    price = model.Price,
+                    quantity = model.Quantity
                 },
                 token
             );
         }
 
-        // DEACTIVATE PRODUCT
-        public async Task<(bool Success, string Message)> DeactivateProductAsync(
+        // REMOVE PRODUCT
+
+        public async Task<(bool Success, string Message)> RemoveProductAsync(
             string id,
             string token)
         {
@@ -181,10 +190,11 @@ namespace POS_Admin.Services
         }
 
         // =====================================================
-        // CASHIER MANAGEMENT METHODS
+        // CASHIER MANAGEMENT
         // =====================================================
 
         // GET ALL CASHIERS
+
         public async Task<List<CashierAccountViewModel>> GetCashiersAsync(
             string token)
         {
@@ -197,6 +207,7 @@ namespace POS_Admin.Services
         }
 
         // CREATE CASHIER ACCOUNT
+
         public async Task<(bool Success, string Message)> CreateCashierAsync(
             CreateCashierFormViewModel model,
             string token)
@@ -215,6 +226,7 @@ namespace POS_Admin.Services
         }
 
         // EDIT CASHIER INFORMATION
+
         public async Task<(bool Success, string Message)> EditCashierAsync(
             EditCashierFormViewModel model,
             string token)
@@ -232,6 +244,7 @@ namespace POS_Admin.Services
         }
 
         // ACTIVATE OR DEACTIVATE CASHIER
+
         public async Task<(bool Success, string Message)> ChangeCashierStatusAsync(
             string id,
             string status,
@@ -249,6 +262,7 @@ namespace POS_Admin.Services
         }
 
         // RESET CASHIER PASSWORD
+
         public async Task<(bool Success, string Message)> ResetCashierPasswordAsync(
             ResetCashierPasswordFormViewModel model,
             string token)
@@ -265,10 +279,11 @@ namespace POS_Admin.Services
         }
 
         // =====================================================
-        // INVENTORY MANAGEMENT METHODS
+        // INVENTORY MANAGEMENT
         // =====================================================
 
         // GET ALL INVENTORY
+
         public async Task<List<InventoryBatchViewModel>> GetInventoryAsync(
             string token)
         {
@@ -281,6 +296,7 @@ namespace POS_Admin.Services
         }
 
         // GET LOW STOCK INVENTORY
+
         public async Task<List<InventoryBatchViewModel>> GetLowStockInventoryAsync(
             string token)
         {
@@ -293,6 +309,7 @@ namespace POS_Admin.Services
         }
 
         // GET EXPIRED INVENTORY
+
         public async Task<List<InventoryBatchViewModel>> GetExpiredInventoryAsync(
             string token)
         {
@@ -305,6 +322,7 @@ namespace POS_Admin.Services
         }
 
         // ADD INVENTORY BATCH
+
         public async Task<(bool Success, string Message)> AddInventoryAsync(
             AddInventoryFormViewModel model,
             string token)
@@ -323,7 +341,23 @@ namespace POS_Admin.Services
             );
         }
 
+        public async Task<(bool Success, string Message)> UpdateProductQuantityAsync(
+            string productId,
+            int quantity,
+            string token)
+        {
+            return await SendApiRequestAsync(
+                HttpMethod.Put,
+                $"api/Inventory/product/{productId}/quantity",
+                new
+                {
+                    quantity
+                },
+                token
+            );
+        }
         // UPDATE INVENTORY BATCH
+
         public async Task<(bool Success, string Message)> UpdateInventoryAsync(
             InventoryUpdateFormViewModel model,
             string token)
@@ -342,6 +376,7 @@ namespace POS_Admin.Services
         }
 
         // RESTOCK INVENTORY BATCH
+
         public async Task<(bool Success, string Message)> RestockInventoryAsync(
             RestockInventoryFormViewModel model,
             string token)
@@ -369,33 +404,8 @@ namespace POS_Admin.Services
                 token
             );
 
-            return result?.Transactions ?? new List<SalesTransactionViewModel>();
-        }
-
-
-        // =====================================================
-        // READ API SUCCESS OR ERROR MESSAGE
-        // =====================================================
-
-        private async Task<string> ReadApiMessageAsync(
-            HttpResponseMessage response)
-        {
-            try
-            {
-                var result = await response.Content
-                    .ReadFromJsonAsync<ProductApiMessage>();
-
-                if (!string.IsNullOrWhiteSpace(result?.Message))
-                    return result.Message;
-            }
-            catch
-            {
-                // Use fallback message.
-            }
-
-            return response.IsSuccessStatusCode
-                ? "Operation completed successfully."
-                : $"Request failed: {(int)response.StatusCode} {response.ReasonPhrase}";
+            return result?.Transactions
+                ?? new List<SalesTransactionViewModel>();
         }
 
         // =====================================================
@@ -407,19 +417,27 @@ namespace POS_Admin.Services
         {
             var transactionsTask =
                 GetApiDataAsync<TransactionsApiResponse>(
-                    "api/Transactions", token);
+                    "api/Transactions",
+                    token
+                );
 
             var productsTask =
                 GetApiDataAsync<ProductsApiResponse>(
-                    "api/Products", token);
+                    "api/Products",
+                    token
+                );
 
             var cashiersTask =
                 GetApiDataAsync<CashiersApiResponse>(
-                    "api/Cashiers", token);
+                    "api/Cashiers",
+                    token
+                );
 
             var inventoryTask =
                 GetApiDataAsync<InventoryApiResponse>(
-                    "api/Inventory", token);
+                    "api/Inventory",
+                    token
+                );
 
             await Task.WhenAll(
                 transactionsTask,
@@ -453,14 +471,16 @@ namespace POS_Admin.Services
                 TotalTransactions = transactions.Count,
 
                 TotalProducts = products.Count(x =>
-                    x.Status.Equals(
+                    string.Equals(
+                        x.Status,
                         "Active",
                         StringComparison.OrdinalIgnoreCase
                     )
                 ),
 
                 ActiveCashiers = cashiers.Count(x =>
-                    x.Status.Equals(
+                    string.Equals(
+                        x.Status,
                         "Active",
                         StringComparison.OrdinalIgnoreCase
                     )
@@ -468,7 +488,6 @@ namespace POS_Admin.Services
 
                 RecentTransactions = transactions
                     .OrderByDescending(x => x.TransactionDate)
-                    .Take(5)
                     .Select(x => new DashboardTransaction
                     {
                         TransactionNumber = x.TransactionNumber,
@@ -482,32 +501,93 @@ namespace POS_Admin.Services
 
             var productNames = products
                 .Where(x => !string.IsNullOrWhiteSpace(x.Id))
-                .ToDictionary(x => x.Id, x => x.ProductName);
+                .ToDictionary(
+                    x => x.Id,
+                    x => x.ProductName,
+                    StringComparer.OrdinalIgnoreCase
+                );
 
-            foreach (var item in inventory)
+            var todayUtc = DateTime.UtcNow.Date;
+            var lowStockTotals = inventory
+                .Where(item => item.Quantity > 0 &&
+                    (!item.ExpirationDate.HasValue || item.ExpirationDate.Value.Date >= todayUtc))
+                .GroupBy(item => item.ProductId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Sum(item => item.Quantity), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var product in products)
             {
-                var productName = productNames.TryGetValue(
-                    item.ProductId,
-                    out var name
-                ) ? name : "Unknown Product";
-
-                if (item.Quantity <= item.MinimumStock)
+                if (string.IsNullOrWhiteSpace(product.Id) ||
+                    !productNames.TryGetValue(product.Id, out var productName))
                 {
-                    dashboard.InventoryAlerts.Add(
-                        $"{productName}: Low stock ({item.Quantity} remaining, minimum {item.MinimumStock})."
-                    );
+                    continue;
                 }
 
-                if (item.ExpirationDate.HasValue &&
-                    item.ExpirationDate.Value.Date < today)
+                var productQuantity = lowStockTotals.TryGetValue(product.Id, out var total)
+                    ? total
+                    : 0;
+
+                if (productQuantity < 5)
                 {
-                    dashboard.InventoryAlerts.Add(
-                        $"{productName}: Expired on {item.ExpirationDate.Value.ToString("MMM dd, yyyy")}."
-                    );
+                    dashboard.InventoryAlerts.Add(new DashboardInventoryAlert
+                    {
+                        ProductId = product.Id,
+                        ProductName = productName,
+                        AlertType = "Low Stock",
+                        Message = $"Low stock (fewer than 5 units; {productQuantity} available)."
+                    });
+                }
+            }
+
+            var expiredByProduct = inventory
+                .Where(item => item.Quantity > 0 && item.ExpirationDate.HasValue &&
+                    item.ExpirationDate.Value.Date < todayUtc)
+                .GroupBy(item => item.ProductId, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new
+                {
+                    ProductId = group.Key,
+                    EarliestExpiredDate = group.Min(item => item.ExpirationDate!.Value.Date)
+                });
+
+            foreach (var expiredProduct in expiredByProduct)
+            {
+                if (productNames.TryGetValue(expiredProduct.ProductId, out var productName))
+                {
+                    dashboard.InventoryAlerts.Add(new DashboardInventoryAlert
+                    {
+                        ProductId = expiredProduct.ProductId,
+                        ProductName = productName,
+                        AlertType = "Expired",
+                        Message = $"Expired stock includes items from {expiredProduct.EarliestExpiredDate:MMM dd, yyyy}."
+                    });
                 }
             }
 
             return dashboard;
+        }
+
+        // =====================================================
+        // READ API SUCCESS OR ERROR MESSAGE
+        // =====================================================
+
+        private async Task<string> ReadApiMessageAsync(
+            HttpResponseMessage response)
+        {
+            try
+            {
+                var result = await response.Content
+                    .ReadFromJsonAsync<ProductApiMessage>();
+
+                if (!string.IsNullOrWhiteSpace(result?.Message))
+                    return result.Message;
+            }
+            catch
+            {
+                // Use fallback message.
+            }
+
+            return response.IsSuccessStatusCode
+                ? "Operation completed successfully."
+                : $"Request failed: {(int)response.StatusCode} {response.ReasonPhrase}";
         }
     }
 
@@ -518,11 +598,17 @@ namespace POS_Admin.Services
     public class LoginApiResponse
     {
         public string? Message { get; set; }
+
         public string? Token { get; set; }
+
         public string? UserId { get; set; }
+
         public string? FullName { get; set; }
+
         public string? Username { get; set; }
+
         public string? Role { get; set; }
+
         public bool MustChangePassword { get; set; }
     }
 }

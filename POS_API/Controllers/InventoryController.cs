@@ -166,6 +166,99 @@ namespace POS_API.Controllers
             });
         }
 
+        // Set a product's total stock while retaining each existing expiry record.
+        [HttpPut("product/{productId}/quantity")]
+        public async Task<IActionResult> UpdateProductQuantity(
+            string productId,
+            [FromBody] UpdateProductQuantityRequest request)
+        {
+            if (!ObjectId.TryParse(productId, out _))
+            {
+                return BadRequest(new { message = "Invalid product ID." });
+            }
+
+            var products = _mongoDB.GetCollection<Product>("products");
+            var product = await products
+                .Find(x => x.Id == productId && x.Status != "Inactive")
+                .FirstOrDefaultAsync();
+
+            if (product == null)
+            {
+                return NotFound(new { message = "Active product not found." });
+            }
+
+            var inventoryCollection = _mongoDB.GetCollection<Inventory>("inventory");
+            using var session = await _mongoDB.Client.StartSessionAsync();
+            session.StartTransaction();
+
+            try
+            {
+                var batches = await inventoryCollection
+                    .Find(session, x => x.ProductId == productId)
+                    .ToListAsync();
+                var currentQuantity = batches.Sum(x => x.Quantity);
+                var difference = request.Quantity - currentQuantity;
+
+                if (difference > 0)
+                {
+                    await inventoryCollection.InsertOneAsync(
+                        session,
+                        new Inventory
+                        {
+                            ProductId = productId,
+                            Quantity = difference,
+                            MinimumStock = 5,
+                            LastUpdated = DateTime.UtcNow
+                        });
+                }
+                else if (difference < 0)
+                {
+                    var unitsToRemove = -difference;
+                    // Preserve earlier-expiring stock for checkout's FEFO deduction.
+                    var reductionOrder = batches
+                        .Where(x => x.Quantity > 0)
+                        .OrderByDescending(x => x.ExpirationDate ?? DateTime.MaxValue)
+                        .ThenByDescending(x => x.LastUpdated)
+                        .ToList();
+
+                    foreach (var batch in reductionOrder)
+                    {
+                        if (unitsToRemove == 0) break;
+
+                        var amount = Math.Min(batch.Quantity, unitsToRemove);
+                        var update = Builders<Inventory>.Update
+                            .Inc(x => x.Quantity, -amount)
+                            .Set(x => x.LastUpdated, DateTime.UtcNow);
+
+                        await inventoryCollection.UpdateOneAsync(
+                            session,
+                            x => x.Id == batch.Id,
+                            update);
+                        unitsToRemove -= amount;
+                    }
+                }
+
+                await session.CommitTransactionAsync();
+            }
+            catch
+            {
+                if (session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+                throw;
+            }
+
+            await LogActivityAsync(
+                "STOCK_QUANTITY_ADJUSTED",
+                $"Admin changed total stock for '{product.ProductName}' from the recorded quantity to {request.Quantity} units.");
+
+            return Ok(new
+            {
+                message = "Product quantity updated successfully!",
+                productId,
+                quantity = request.Quantity
+            });
+        }
+
         // 4. UPDATE INVENTORY BATCH
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateInventory(
@@ -279,7 +372,7 @@ namespace POS_API.Controllers
                 _mongoDB.GetCollection<Inventory>("inventory");
 
             var filter = Builders<Inventory>.Filter.Where(
-                x => x.Quantity <= x.MinimumStock
+                x => x.Quantity < 5
             );
 
             var inventory = await collection

@@ -24,7 +24,9 @@ namespace POS_Admin.Controllers
 
         // MAIN PAGE
         [HttpGet]
-        public async Task<IActionResult> Index(string tab = "products")
+        public async Task<IActionResult> Index(
+    string tab = "products",
+    string? productId = null)
         {
             var token = GetToken();
 
@@ -39,11 +41,14 @@ namespace POS_Admin.Controllers
                 model.ErrorMessage = TempData["Error"]?.ToString();
 
                 ViewBag.ActiveTab = tab;
+                ViewBag.HighlightProductId = productId;
+
                 return View(model);
             }
             catch (HttpRequestException)
             {
                 ViewBag.ActiveTab = tab;
+                ViewBag.HighlightProductId = productId;
 
                 return View(new ProductInventoryViewModel
                 {
@@ -101,8 +106,9 @@ namespace POS_Admin.Controllers
             try
             {
                 var result = await _api.UpdateProductAsync(model, token);
-
-                TempData[result.Success ? "Success" : "Error"] = result.Message;
+                TempData[result.Success ? "Success" : "Error"] = result.Success
+                    ? "Product details and quantity updated successfully."
+                    : result.Message;
             }
             catch (HttpRequestException)
             {
@@ -112,10 +118,10 @@ namespace POS_Admin.Controllers
             return RedirectToAction(nameof(Index), new { tab = "products" });
         }
 
-        // DEACTIVATE PRODUCT
+        // REMOVE PRODUCT (soft delete; preserves history)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeactivateProduct(string id)
+        public async Task<IActionResult> RemoveProduct(string id)
         {
             var token = GetToken();
 
@@ -124,9 +130,9 @@ namespace POS_Admin.Controllers
 
             try
             {
-                var result = await _api.DeactivateProductAsync(id, token);
+                var result = await _api.RemoveProductAsync(id, token);
 
-                TempData[result.Success ? "Success" : "Error"] = result.Message;
+                TempData[result.Success ? "Success" : "Error"] = result.Success ? "Product removed from the active product list. Existing inventory and sales history are retained." : result.Message;
             }
             catch (HttpRequestException)
             {
@@ -152,8 +158,17 @@ namespace POS_Admin.Controllers
                 return RedirectToAction(nameof(Index), new { tab = "inventory" });
             }
 
+            // Prevent adding already-expired inventory
+            if (model.ExpirationDate.HasValue &&
+                model.ExpirationDate.Value.Date < DateTime.Today)
+            {
+                TempData["Error"] = "Cannot add inventory. The expiration date has already passed.";
+                return RedirectToAction(nameof(Index), new { tab = "inventory" });
+            }
+
             try
             {
+                model.MinimumStock = 5;
                 var result = await _api.AddInventoryAsync(model, token);
 
                 TempData[result.Success ? "Success" : "Error"] = result.Message;
@@ -280,10 +295,54 @@ namespace POS_Admin.Controllers
             SetProductNames(lowStock, productNames);
             SetProductNames(expired, productNames);
 
+            var today = DateTime.UtcNow.Date;
+            var rows = products.Select(product =>
+            {
+                var productInventory = inventory
+                    .Where(item => string.Equals(item.ProductId, product.Id, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                var totalQuantity = productInventory.Sum(item => item.Quantity);
+                var availableInventory = productInventory
+                    .Where(item => !item.ExpirationDate.HasValue || item.ExpirationDate.Value.Date >= today)
+                    .ToList();
+                var availableQuantity = availableInventory.Sum(item => item.Quantity);
+                var currentExpirations = productInventory
+                    .Where(item => item.Quantity > 0 && item.ExpirationDate.HasValue && item.ExpirationDate.Value.Date >= today)
+                    .Select(item => item.ExpirationDate!.Value.Date)
+                    .ToList();
+                var expiredExpirations = productInventory
+                    .Where(item => item.Quantity > 0 && item.ExpirationDate.HasValue && item.ExpirationDate.Value.Date < today)
+                    .Select(item => item.ExpirationDate!.Value.Date)
+                    .ToList();
+                DateTime? displayExpiration = currentExpirations.Count > 0
+                    ? currentExpirations.Min()
+                    : expiredExpirations.Count > 0 ? expiredExpirations.Max() : null;
+                var isExpired = totalQuantity > 0 && availableQuantity == 0;
+                var isLowStock = availableQuantity < 5;
+                var isExpiringSoon = currentExpirations.Any(date => date <= today.AddDays(30));
+                var stockStatus = isExpired
+                    ? "Expired"
+                    : isLowStock ? "Low Stock"
+                    : isExpiringSoon ? "Expiring Soon"
+                    : "In Stock";
+
+                return new ProductInventoryRowViewModel
+                {
+                    Product = product,
+                    Quantity = totalQuantity,
+                    AvailableQuantity = availableQuantity,
+                    ExpirationDate = displayExpiration,
+                    LastUpdated = productInventory.Count == 0 ? null : productInventory.Max(item => item.LastUpdated),
+                    IsLowStock = isLowStock,
+                    IsExpired = isExpired,
+                    IsExpiringSoon = isExpiringSoon
+                };
+            }).ToList();
             return new ProductInventoryViewModel
             {
                 Products = products,
                 Inventory = inventory,
+                ProductRows = rows,
                 LowStockInventory = lowStock,
                 ExpiredInventory = expired
             };

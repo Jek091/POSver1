@@ -1,4 +1,4 @@
-﻿
+
 @model POS_Admin.Models.DashboardViewModel
 
 @{
@@ -236,6 +236,11 @@
         }
 
         .alert-item {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
             padding: 13px;
             margin-bottom: 10px;
             border-radius: 8px;
@@ -243,6 +248,15 @@
             color: #9A3412;
             font-size: 13px;
         }
+
+        .alert-item:hover { background: #FFEDD5; }
+        .alert-item:focus-visible { outline: 2px solid #1455B8; outline-offset: 2px; }
+
+        .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+        .pagination button { border: 1px solid #D7E0EC; background: #fff; color: #1455B8; border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+        .pagination button.active { background: #1455B8; color: #fff; border-color: #1455B8; }
+        .pagination button:disabled { color: #94A3B8; cursor: default; }
+        .pagination-info { color: #64748B; font-size: 12px; margin-right: auto; }
 
         @@media (max-width: 1100px) {
             .cards {
@@ -279,6 +293,94 @@
 
             .cards {
                 grid-template-columns: 1fr;
+            }
+        }
+        /* Keep the admin navigation the same across every page. */
+        .sidebar {
+            width: 220px;
+            padding: 24px 15px;
+        }
+        .brand, .logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100px;
+            margin: 0 0 22px;
+            padding: 0 0 14px;
+            border-bottom: 1px solid #E5EAF2;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .brand img, .logo img {
+            display: block;
+            width: 190px;
+            height: auto;
+            max-width: 100%;
+            max-height: none;
+            object-fit: contain;
+            background: #FFFFFF;
+            border-radius: 8px;
+            padding: 7px;
+            box-sizing: border-box;
+        }
+        .menu-title, .menu-label {
+            display: block;
+            margin: 0 12px 12px;
+            padding: 0;
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .sidebar .nav-link {
+            display: block;
+            padding: 13px 14px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            color: #334155;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+        .sidebar-bottom, .logout {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+        .sidebar-bottom button, .logout button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+        }
+        @@media (max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                overflow: visible;
+            }
+            .sidebar-bottom, .logout {
+                position: static;
+                margin-top: 15px;
+            }
+            .main {
+                margin-left: 0;
+                width: 100%;
             }
         }
     </style>
@@ -396,7 +498,7 @@
                 }
                 else
                 {
-                    <table class="data-table">
+                    <table class="data-table" id="recentTransactionsTable">
                         <thead>
                             <tr>
                                 <th>Transaction Number</th>
@@ -410,7 +512,7 @@
                         <tbody>
                             @foreach (var transaction in Model.RecentTransactions)
                             {
-                                <tr>
+                                <tr class="recent-transaction-row">
                                     <td>@transaction.TransactionNumber</td>
                                     <td>@transaction.CashierUsername</td>
                                     <td>₱@transaction.TotalAmount.ToString("N2")</td>
@@ -420,36 +522,89 @@
                             }
                         </tbody>
                     </table>
+                    <div class="pagination" id="recentTransactionsPagination"></div>
                 }
 
             </div>
 
             <!-- INVENTORY ALERTS -->
-            <div class="section">
+<div class="section">
 
-                <h3>Inventory Alerts</h3>
+    <h3>Inventory Alerts</h3>
 
-                @if (Model.InventoryAlerts.Count == 0)
-                {
-                    <div class="empty">
-                        No low-stock or expired inventory alerts.
-                    </div>
-                }
-                else
-                {
-                    @foreach (var alert in Model.InventoryAlerts)
-                    {
-                        <div class="alert-item">
-                            ⚠ &nbsp; @alert
-                        </div>
-                    }
-                }
+    @if (Model.InventoryAlerts.Count == 0)
+    {
+        <div class="empty">
+            No low-stock or expired inventory alerts.
+        </div>
+    }
+    else
+    {
+        @foreach (var alert in Model.InventoryAlerts)
+        {
+            @if (!string.IsNullOrWhiteSpace(alert.ProductId))
+            {
+                <a asp-controller="ProductInventory"
+                   asp-action="Index"
+                   asp-route-tab="inventory"
+                   asp-route-productId="@alert.ProductId"
+                   class="alert-item dashboard-alert-row">
+                    ⚠ &nbsp;<strong>@alert.ProductName</strong> — @alert.Message
+                </a>
+            }
+            else
+            {
+                <div class="alert-item dashboard-alert-row">
+                    ⚠ &nbsp;<strong>@alert.ProductName</strong> — @alert.Message
+                </div>
+            }
+        }
+        <div class="pagination" id="inventoryAlertsPagination"></div>
+    }
+
+</div>
 
             </div>
 
-        </div>
-
     </main>
 
+<script>
+    function setupFiveRowPagination(selector, pagerId) {
+        const rows = Array.from(document.querySelectorAll(selector));
+        const pager = document.getElementById(pagerId);
+        if (!pager || rows.length === 0) return;
+        const pageSize = 5;
+        let currentPage = 1;
+        function render() {
+            const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+            currentPage = Math.min(currentPage, pageCount);
+            rows.forEach((row, index) => {
+                row.style.display = index >= (currentPage - 1) * pageSize && index < currentPage * pageSize ? "" : "none";
+            });
+            pager.innerHTML = `<span class="pagination-info">${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, rows.length)} of ${rows.length}</span>`;
+            const prev = document.createElement("button");
+            prev.textContent = "← Prev"; prev.disabled = currentPage === 1;
+            prev.onclick = () => { currentPage--; render(); }; pager.appendChild(prev);
+            const pages = [...new Set([1, pageCount, currentPage - 1, currentPage, currentPage + 1])]
+                .filter(page => page >= 1 && page <= pageCount).sort((a, b) => a - b);
+            let previousPage = 0;
+            for (const page of pages) {
+                if (previousPage && page - previousPage > 1) {
+                    const dots = document.createElement("span"); dots.textContent = "…"; pager.appendChild(dots);
+                }
+                const button = document.createElement("button");
+                button.textContent = page; button.classList.toggle("active", page === currentPage);
+                button.onclick = () => { currentPage = page; render(); }; pager.appendChild(button);
+                previousPage = page;
+            }
+            const next = document.createElement("button");
+            next.textContent = "Next →"; next.disabled = currentPage === pageCount;
+            next.onclick = () => { currentPage++; render(); }; pager.appendChild(next);
+        }
+        render();
+    }
+    setupFiveRowPagination(".recent-transaction-row", "recentTransactionsPagination");
+    setupFiveRowPagination(".dashboard-alert-row", "inventoryAlertsPagination");
+</script>
 </body>
 </html>

@@ -192,5 +192,10 @@ namespace POS_Cashier
                 btnChangePassword.Text = "CHANGE PASSWORD";
             }
         }
+
+        private void ChangePasswordForm_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

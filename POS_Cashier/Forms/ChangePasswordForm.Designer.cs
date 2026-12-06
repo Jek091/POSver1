@@ -36,7 +36,7 @@
             ClientSize = new Size(800, 450);
             Name = "ChangePasswordForm";
             Text = "ChangePasswordForm";
-          
+            Load += ChangePasswordForm_Load;
             ResumeLayout(false);
         }
 

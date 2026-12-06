@@ -16,8 +16,7 @@ namespace POS_Admin.Models
         public List<DashboardTransaction> RecentTransactions { get; set; }
             = new();
 
-        public List<string> InventoryAlerts { get; set; }
-            = new();
+        public List<DashboardInventoryAlert> InventoryAlerts { get; set; } = new();
 
         public string? ErrorMessage { get; set; }
     }
@@ -117,5 +116,15 @@ namespace POS_Admin.Models
 
         [JsonPropertyName("expirationDate")]
         public DateTime? ExpirationDate { get; set; }
+    }
+    public class DashboardInventoryAlert
+    {
+        public string ProductId { get; set; } = "";
+
+        public string ProductName { get; set; } = "";
+
+        public string Message { get; set; } = "";
+
+        public string AlertType { get; set; } = "";
     }
 }

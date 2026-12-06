@@ -82,11 +82,27 @@ namespace POS_API.Controllers
                 Status = "Active"
             };
 
+            if (request.ExpirationDate.HasValue &&
+                request.ExpirationDate.Value.Date < DateTime.UtcNow.Date)
+            {
+                return BadRequest(new { message = "Expiration date cannot be in the past." });
+            }
+
             await collection.InsertOneAsync(product);
+
+            var inventory = new Inventory
+            {
+                ProductId = product.Id!,
+                Quantity = request.InitialQuantity,
+                MinimumStock = 5,
+                ExpirationDate = request.ExpirationDate,
+                LastUpdated = DateTime.UtcNow
+            };
+            await _mongoDB.GetCollection<Inventory>("inventory").InsertOneAsync(inventory);
 
             await LogActivityAsync(
                 "PRODUCT_ADDED",
-                $"Admin added product '{product.ProductName}' with price ₱{product.Price:N2}.");
+                $"Admin added product '{product.ProductName}' with price ₱{product.Price:N2} and initial quantity {request.InitialQuantity}.");
 
             return Ok(new
             {
@@ -96,7 +112,9 @@ namespace POS_API.Controllers
                 description = product.Description,
                 price = product.Price,
                 status = product.Status,
-                createdAt = product.CreatedAt
+                createdAt = product.CreatedAt,
+                initialQuantity = inventory.Quantity,
+                expirationDate = inventory.ExpirationDate
             });
         }
 
@@ -167,59 +185,116 @@ namespace POS_API.Controllers
                 });
             }
 
-            var collection =
-                _mongoDB.GetCollection<Product>("products");
+            var collection = _mongoDB.GetCollection<Product>("products");
+            var inventoryCollection = _mongoDB.GetCollection<Inventory>("inventory");
+            var productName = request.ProductName.Trim();
+            var description = request.Description?.Trim() ?? string.Empty;
 
-            var product = await collection
-                .Find(x => x.Id == id && x.Status != "Inactive")
-                .FirstOrDefaultAsync();
+            using var session = await _mongoDB.Client.StartSessionAsync();
+            session.StartTransaction();
 
-            if (product == null)
+            try
             {
-                return NotFound(new
+                var product = await collection
+                    .Find(session, x => x.Id == id && x.Status != "Inactive")
+                    .FirstOrDefaultAsync();
+
+                if (product == null)
                 {
-                    message = "Product not found."
-                });
+                    await session.AbortTransactionAsync();
+                    return NotFound(new { message = "Product not found." });
+                }
+
+                var duplicateProduct = await collection
+                    .Find(session, x =>
+                        x.Id != id &&
+                        x.ProductName.ToLower() == productName.ToLower() &&
+                        x.Status != "Inactive")
+                    .FirstOrDefaultAsync();
+
+                if (duplicateProduct != null)
+                {
+                    await session.AbortTransactionAsync();
+                    return Conflict(new { message = "Another product already uses this name." });
+                }
+
+                var update = Builders<Product>.Update
+                    .Set(x => x.ProductName, productName)
+                    .Set(x => x.Description, description)
+                    .Set(x => x.Price, request.Price);
+
+                await collection.UpdateOneAsync(
+                    session,
+                    x => x.Id == id && x.Status != "Inactive",
+                    update);
+
+                if (request.Quantity.HasValue)
+                {
+                    var batches = await inventoryCollection
+                        .Find(session, x => x.ProductId == id)
+                        .ToListAsync();
+                    var difference = request.Quantity.Value - batches.Sum(x => x.Quantity);
+
+                    if (difference > 0)
+                    {
+                        await inventoryCollection.InsertOneAsync(
+                            session,
+                            new Inventory
+                            {
+                                ProductId = id,
+                                Quantity = difference,
+                                MinimumStock = 5,
+                                LastUpdated = DateTime.UtcNow
+                            });
+                    }
+                    else if (difference < 0)
+                    {
+                        var unitsToRemove = -difference;
+                        var reductionOrder = batches
+                            .Where(x => x.Quantity > 0)
+                            .OrderByDescending(x => x.ExpirationDate ?? DateTime.MaxValue)
+                            .ThenByDescending(x => x.LastUpdated)
+                            .ToList();
+
+                        foreach (var batch in reductionOrder)
+                        {
+                            if (unitsToRemove == 0) break;
+
+                            var amount = Math.Min(batch.Quantity, unitsToRemove);
+                            await inventoryCollection.UpdateOneAsync(
+                                session,
+                                x => x.Id == batch.Id,
+                                Builders<Inventory>.Update
+                                    .Inc(x => x.Quantity, -amount)
+                                    .Set(x => x.LastUpdated, DateTime.UtcNow));
+                            unitsToRemove -= amount;
+                        }
+                    }
+                }
+
+                await session.CommitTransactionAsync();
             }
-
-            string productName = request.ProductName.Trim();
-
-            var duplicateProduct = await collection
-                .Find(x =>
-                    x.Id != id &&
-                    x.ProductName.ToLower() == productName.ToLower() &&
-                    x.Status != "Inactive")
-                .FirstOrDefaultAsync();
-
-            if (duplicateProduct != null)
+            catch
             {
-                return Conflict(new
-                {
-                    message = "Another product already uses this name."
-                });
+                if (session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+                throw;
             }
-
-            var update = Builders<Product>.Update
-                .Set(x => x.ProductName, productName)
-                .Set(x => x.Description, request.Description.Trim())
-                .Set(x => x.Price, request.Price);
-
-            await collection.UpdateOneAsync(
-                x => x.Id == id && x.Status != "Inactive",
-                update
-            );
 
             await LogActivityAsync(
                 "PRODUCT_UPDATED",
-                $"Admin updated product '{productName}' (ID: {id}). New price: ₱{request.Price:N2}.");
+                request.Quantity.HasValue
+                    ? $"Admin updated product '{productName}' (ID: {id}), price ₱{request.Price:N2}, and total quantity {request.Quantity.Value}."
+                    : $"Admin updated product '{productName}' (ID: {id}). New price: ₱{request.Price:N2}.");
 
             return Ok(new
             {
                 message = "Product updated successfully!",
                 productId = id,
                 productName = productName,
-                description = request.Description.Trim(),
-                price = request.Price
+                description,
+                price = request.Price,
+                quantity = request.Quantity
             });
         }
 

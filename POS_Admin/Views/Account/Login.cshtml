@@ -78,6 +78,35 @@
                 box-shadow: 0 0 0 3px #EAF2FF;
             }
 
+            .password-field {
+                position: relative;
+                margin-bottom: 18px;
+            }
+
+            .password-field input {
+                margin-bottom: 0;
+                padding-right: 68px;
+            }
+
+            .toggle-password {
+                position: absolute;
+                top: 50%;
+                right: 8px;
+                transform: translateY(-50%);
+                width: auto;
+                padding: 6px 8px;
+                background: transparent;
+                color: #1455B8;
+                border-radius: 6px;
+                font-size: 14px;
+                font-weight: 600;
+            }
+
+            .toggle-password:hover {
+                background: #EAF2FF;
+                color: #0D4295;
+            }
+
             button {
                 width: 100%;
                 padding: 14px;
@@ -141,9 +170,16 @@
                   class="error"></span>
 
             <label asp-for="Password">Password</label>
-            <input asp-for="Password"
-                   placeholder="Enter your password"
-                   autocomplete="current-password" />
+            <div class="password-field">
+                <input asp-for="Password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password" />
+                <button type="button"
+                        class="toggle-password"
+                        id="togglePassword"
+                        aria-label="Show password"
+                        aria-pressed="false">Show</button>
+            </div>
 
             <span asp-validation-for="Password"
                   class="error"></span>
@@ -158,5 +194,17 @@
 
     </div>
 
+    <script>
+        const passwordInput = document.getElementById("Password");
+        const togglePasswordButton = document.getElementById("togglePassword");
+
+        togglePasswordButton.addEventListener("click", function () {
+            const isPasswordHidden = passwordInput.type === "password";
+            passwordInput.type = isPasswordHidden ? "text" : "password";
+            togglePasswordButton.textContent = isPasswordHidden ? "Hide" : "Show";
+            togglePasswordButton.setAttribute("aria-label", isPasswordHidden ? "Hide password" : "Show password");
+            togglePasswordButton.setAttribute("aria-pressed", isPasswordHidden ? "true" : "false");
+        });
+    </script>
 </body>
 </html>

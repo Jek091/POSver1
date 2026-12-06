@@ -14,5 +14,8 @@ namespace POS_API.DTOs
 
         [Range(typeof(decimal), "0.01", "999999999")]
         public decimal Price { get; set; }
+
+        [Range(0, 1000000)]
+        public int? Quantity { get; set; }
     }
 }

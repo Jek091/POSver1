@@ -25,12 +25,21 @@ namespace POS_Admin.Models
         [Range(0.01, 999999999,
             ErrorMessage = "Price must be greater than zero.")]
         public decimal Price { get; set; }
+
+        [Range(0, 1000000, ErrorMessage = "Initial quantity must be between 0 and 1,000,000.")]
+        public int InitialQuantity { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? ExpirationDate { get; set; }
     }
 
     public class EditProductViewModel : ProductFormViewModel
     {
         [Required]
         public string Id { get; set; } = "";
+
+        [Range(0, 1000000, ErrorMessage = "Quantity must be between 0 and 1,000,000.")]
+        public int Quantity { get; set; }
     }
 
     public class ProductItemViewModel
@@ -46,6 +55,12 @@ namespace POS_Admin.Models
 
         [JsonPropertyName("price")]
         public decimal Price { get; set; }
+
+        [Range(0, 1000000, ErrorMessage = "Initial quantity must be between 0 and 1,000,000.")]
+        public int InitialQuantity { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? ExpirationDate { get; set; }
 
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; }

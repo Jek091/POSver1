@@ -1,4 +1,4 @@
-﻿
+
 @model POS_Admin.Models.CashierManagementViewModel
 
 @{
@@ -206,6 +206,12 @@
             overflow-x: auto;
         }
 
+        .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+        .pagination button { border: 1px solid #D7E0EC; background: #fff; color: #1455B8; border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+        .pagination button.active { background: #1455B8; color: #fff; border-color: #1455B8; }
+        .pagination button:disabled { color: #94A3B8; cursor: default; }
+        .pagination-info { color: #64748B; font-size: 12px; margin-right: auto; }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -348,6 +354,8 @@
             margin-bottom: 15px;
         }
 
+        .required-mark { color: #DC2626; margin-left: 3px; font-weight: bold; }
+
         .form-group label {
             display: block;
             font-size: 13px;
@@ -428,6 +436,94 @@
 
             .admin-info {
                 font-size: 12px;
+            }
+        }
+        /* Keep the admin navigation the same across every page. */
+        .sidebar {
+            width: 220px;
+            padding: 24px 15px;
+        }
+        .brand, .logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100px;
+            margin: 0 0 22px;
+            padding: 0 0 14px;
+            border-bottom: 1px solid #E5EAF2;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .brand img, .logo img {
+            display: block;
+            width: 190px;
+            height: auto;
+            max-width: 100%;
+            max-height: none;
+            object-fit: contain;
+            background: #FFFFFF;
+            border-radius: 8px;
+            padding: 7px;
+            box-sizing: border-box;
+        }
+        .menu-title, .menu-label {
+            display: block;
+            margin: 0 12px 12px;
+            padding: 0;
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .sidebar .nav-link {
+            display: block;
+            padding: 13px 14px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            color: #334155;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+        .sidebar-bottom, .logout {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+        .sidebar-bottom button, .logout button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+        }
+        @@media (max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                overflow: visible;
+            }
+            .sidebar-bottom, .logout {
+                position: static;
+                margin-top: 15px;
+            }
+            .main {
+                margin-left: 0;
+                width: 100%;
             }
         }
     </style>
@@ -561,7 +657,7 @@
                             {
                                 @foreach (var cashier in Model.Cashiers)
                                 {
-                                    <tr>
+                                    <tr class="cashier-row">
                                         <td><strong>@cashier.FullName</strong></td>
                                         <td>@cashier.Username</td>
                                         <td>@cashier.Role</td>
@@ -655,6 +751,8 @@
                             }
                         </tbody>
                     </table>
+                    <p id="noCashierResults" class="empty" style="display:none;">No cashier accounts match your search.</p>
+                    <div class="pagination" id="cashierPagination"></div>
                 </div>
             </div>
 
@@ -674,23 +772,23 @@
                 @Html.AntiForgeryToken()
 
                 <div class="form-group">
-                    <label>Full Name</label>
+                    <label>Full Name<span class="required-mark">*</span></label>
                     <input name="NewCashier.FullName" maxlength="100" required />
                 </div>
 
                 <div class="form-group">
-                    <label>Username</label>
+                    <label>Username<span class="required-mark">*</span></label>
                     <input name="NewCashier.Username" minlength="3" maxlength="50" required />
                 </div>
 
                 <div class="form-group">
-                    <label>Temporary Password</label>
+                    <label>Temporary Password<span class="required-mark">*</span></label>
                     <input id="createPassword" name="NewCashier.Password"
                            type="password" minlength="8" required />
                 </div>
 
                 <div class="form-group">
-                    <label>Confirm Password</label>
+                    <label>Confirm Password<span class="required-mark">*</span></label>
                     <input id="createConfirmPassword" name="NewCashier.ConfirmPassword"
                            type="password" minlength="8" required />
                 </div>
@@ -724,12 +822,12 @@
                 <input type="hidden" id="editUserId" name="UserId" />
 
                 <div class="form-group">
-                    <label>Full Name</label>
+                    <label>Full Name<span class="required-mark">*</span></label>
                     <input id="editFullName" name="FullName" maxlength="100" required />
                 </div>
 
                 <div class="form-group">
-                    <label>Username</label>
+                    <label>Username<span class="required-mark">*</span></label>
                     <input id="editUsername" name="Username"
                            minlength="3" maxlength="50" required />
                 </div>
@@ -768,13 +866,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label>New Temporary Password</label>
+                    <label>New Temporary Password<span class="required-mark">*</span></label>
                     <input id="newCashierPassword" name="NewPassword"
                            type="password" minlength="8" required />
                 </div>
 
                 <div class="form-group">
-                    <label>Confirm Password</label>
+                    <label>Confirm Password<span class="required-mark">*</span></label>
                     <input id="confirmCashierPassword" name="ConfirmPassword"
                            type="password" minlength="8" required />
                 </div>
@@ -824,17 +922,47 @@
             }
         });
 
-        // SEARCH CASHIERS
-        document.getElementById("cashierSearch")
-            .addEventListener("input", function () {
-                const search = this.value.toLowerCase();
-
-                document.querySelectorAll("#cashiersTable tbody tr")
-                    .forEach(row => {
-                        row.style.display =
-                            row.innerText.toLowerCase().includes(search) ? "" : "none";
-                    });
+        // Search all cashier rows, then paginate the matching results.
+        const cashierSearch = document.getElementById("cashierSearch");
+        const cashierRows = Array.from(document.querySelectorAll("#cashiersTable .cashier-row"));
+        const cashierPager = document.getElementById("cashierPagination");
+        const noCashierResults = document.getElementById("noCashierResults");
+        let cashierPage = 1;
+        function renderCashiers() {
+            const term = cashierSearch.value.toLowerCase().trim();
+            const matches = cashierRows.filter(row => {
+                const fullName = row.cells[0].innerText.toLowerCase().trim();
+                const username = row.cells[1].innerText.toLowerCase().trim();
+                return fullName.startsWith(term) || username.startsWith(term);
             });
+            const pageSize = 5;
+            const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+            cashierPage = Math.min(cashierPage, pageCount);
+            cashierRows.forEach(row => row.style.display = "none");
+            matches.slice((cashierPage - 1) * pageSize, cashierPage * pageSize).forEach(row => row.style.display = "");
+            noCashierResults.style.display = matches.length === 0 ? "block" : "none";
+            cashierPager.innerHTML = matches.length ? `<span class="pagination-info">${(cashierPage - 1) * pageSize + 1}–${Math.min(cashierPage * pageSize, matches.length)} of ${matches.length}</span>` : "";
+            if (!matches.length) return;
+            const addButton = (label, page, disabled, active = false) => {
+                const button = document.createElement("button");
+                button.textContent = label; button.disabled = disabled; button.classList.toggle("active", active);
+                button.onclick = () => { cashierPage = page; renderCashiers(); }; cashierPager.appendChild(button);
+            };
+            addButton("← Prev", cashierPage - 1, cashierPage === 1);
+            const pages = [...new Set([1, pageCount, cashierPage - 1, cashierPage, cashierPage + 1])]
+                .filter(page => page >= 1 && page <= pageCount).sort((a, b) => a - b);
+            let previousPage = 0;
+            for (const page of pages) {
+                if (previousPage && page - previousPage > 1) {
+                    const dots = document.createElement("span"); dots.textContent = "…"; cashierPager.appendChild(dots);
+                }
+                addButton(page, page, false, page === cashierPage);
+                previousPage = page;
+            }
+            addButton("Next →", cashierPage + 1, cashierPage === pageCount);
+        }
+        cashierSearch.addEventListener("input", () => { cashierPage = 1; renderCashiers(); });
+        renderCashiers();
 
         // OPEN EDIT MODAL
         document.querySelectorAll(".edit-cashier").forEach(button => {

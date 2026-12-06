@@ -1,4 +1,4 @@
-﻿
+
 @model POS_Admin.Models.SalesHistoryViewModel
 
 @{
@@ -254,6 +254,12 @@
             overflow-x: auto;
         }
 
+        .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+        .pagination button { border: 1px solid #D7E0EC; background: #fff; color: #1455B8; border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+        .pagination button.active { background: #1455B8; color: #fff; border-color: #1455B8; }
+        .pagination button:disabled { color: #94A3B8; cursor: default; }
+        .pagination-info { color: #64748B; font-size: 12px; margin-right: auto; }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -403,6 +409,94 @@
                 width: 100%;
             }
         }
+        /* Keep the admin navigation the same across every page. */
+        .sidebar {
+            width: 220px;
+            padding: 24px 15px;
+        }
+        .brand, .logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100px;
+            margin: 0 0 22px;
+            padding: 0 0 14px;
+            border-bottom: 1px solid #E5EAF2;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .brand img, .logo img {
+            display: block;
+            width: 190px;
+            height: auto;
+            max-width: 100%;
+            max-height: none;
+            object-fit: contain;
+            background: #FFFFFF;
+            border-radius: 8px;
+            padding: 7px;
+            box-sizing: border-box;
+        }
+        .menu-title, .menu-label {
+            display: block;
+            margin: 0 12px 12px;
+            padding: 0;
+            color: #94A3B8;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .sidebar .nav-link {
+            display: block;
+            padding: 13px 14px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            color: #334155;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+        }
+        .sidebar-bottom, .logout {
+            position: absolute;
+            bottom: 22px;
+            left: 15px;
+            right: 15px;
+        }
+        .sidebar-bottom button, .logout button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #EAF2FF;
+            color: #1455B8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .main {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+        }
+        @@media (max-width: 800px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                overflow: visible;
+            }
+            .sidebar-bottom, .logout {
+                position: static;
+                margin-top: 15px;
+            }
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
     </style>
 </head>
 
@@ -526,7 +620,7 @@
                             <input type="text"
                                    class="search-box"
                                    id="transactionSearch"
-                                   placeholder="Search username or activity..."   />
+                                   placeholder="Search cashier username..."   />
 
                             <select id="paymentFilter"
                                     class="filter-select">
@@ -671,6 +765,7 @@
                            style="display:none;">
                             No transactions match your search.
                         </p>
+                        <div class="pagination" id="transactionsPagination"></div>
 
                     </div>
 
@@ -799,6 +894,7 @@
                                style="display:none;">
                                 No activity logs match your search.
                             </p>
+                            <div class="pagination" id="activityPagination"></div>
 
                         </div>
                     }
@@ -901,6 +997,40 @@
             const noResults =
                 document.getElementById("noSearchResults");
 
+            const transactionPager = document.getElementById("transactionsPagination");
+            let transactionPage = 1;
+
+            function renderTransactionPage(matches) {
+                const pageSize = 5;
+                const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+                transactionPage = Math.min(transactionPage, pageCount);
+                transactionRows.forEach(row => row.style.display = "none");
+                matches.slice((transactionPage - 1) * pageSize, transactionPage * pageSize)
+                    .forEach(row => row.style.display = "");
+                transactionPager.innerHTML = matches.length
+                    ? `<span class="pagination-info">${(transactionPage - 1) * pageSize + 1}–${Math.min(transactionPage * pageSize, matches.length)} of ${matches.length}</span>`
+                    : "";
+                if (!matches.length) return;
+                const addButton = (label, page, disabled, active = false) => {
+                    const button = document.createElement("button");
+                    button.textContent = label; button.disabled = disabled; button.classList.toggle("active", active);
+                    button.onclick = () => { transactionPage = page; renderTransactionPage(matches); };
+                    transactionPager.appendChild(button);
+                };
+                addButton("← Prev", transactionPage - 1, transactionPage === 1);
+                const pages = [...new Set([1, pageCount, transactionPage - 1, transactionPage, transactionPage + 1])]
+                    .filter(page => page >= 1 && page <= pageCount).sort((a, b) => a - b);
+                let previousPage = 0;
+                for (const page of pages) {
+                    if (previousPage && page - previousPage > 1) {
+                        const dots = document.createElement("span"); dots.textContent = "…"; transactionPager.appendChild(dots);
+                    }
+                    addButton(page, page, false, page === transactionPage);
+                    previousPage = page;
+                }
+                addButton("Next →", transactionPage + 1, transactionPage === pageCount);
+            }
+
             function filterTransactions() {
 
                 const search =
@@ -912,12 +1042,11 @@
                 const date =
                     dateFilter.value;
 
-                let visibleCount = 0;
-
+                const matchingRows = [];
                 transactionRows.forEach(row => {
 
-                    const rowText =
-                        row.innerText.toLowerCase();
+                    const rowUsername =
+                        row.cells[1].innerText.toLowerCase().trim();
 
                     const rowPayment =
                         row.dataset.payment;
@@ -926,7 +1055,7 @@
                         row.dataset.date;
 
                     const matchesSearch =
-                        rowText.includes(search);
+                        rowUsername.startsWith(search);
 
                     const matchesPayment =
                         payment === "" || rowPayment === payment;
@@ -939,16 +1068,15 @@
                         matchesPayment &&
                         matchesDate;
 
-                    row.style.display = visible ? "" : "none";
-
-                    if (visible) {
-                        visibleCount++;
-                    }
+                    if (visible) matchingRows.push(row);
                 });
+
+                transactionPage = 1;
+                renderTransactionPage(matchingRows);
 
                 if (noResults) {
                     noResults.style.display =
-                        transactionRows.length > 0 && visibleCount === 0
+                        transactionRows.length > 0 && matchingRows.length === 0
                             ? "block"
                             : "none";
                 }
@@ -958,6 +1086,7 @@
                 searchInput.addEventListener("input", filterTransactions);
                 paymentFilter.addEventListener("change", filterTransactions);
                 dateFilter.addEventListener("change", filterTransactions);
+                filterTransactions();
             }
 
 
@@ -980,7 +1109,41 @@
             const noActivityResults =
                 document.getElementById("noActivityResults");
 
-           
+            const activityPager = document.getElementById("activityPagination");
+            let activityPage = 1;
+
+            function renderActivityPage(matches) {
+                if (!activityPager) return;
+                const pageSize = 5;
+                const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+                activityPage = Math.min(activityPage, pageCount);
+                activityRows.forEach(row => row.style.display = "none");
+                matches.slice((activityPage - 1) * pageSize, activityPage * pageSize)
+                    .forEach(row => row.style.display = "");
+                activityPager.innerHTML = matches.length
+                    ? `<span class="pagination-info">${(activityPage - 1) * pageSize + 1}–${Math.min(activityPage * pageSize, matches.length)} of ${matches.length}</span>`
+                    : "";
+                if (!matches.length) return;
+                const addButton = (label, page, disabled, active = false) => {
+                    const button = document.createElement("button");
+                    button.textContent = label; button.disabled = disabled; button.classList.toggle("active", active);
+                    button.onclick = () => { activityPage = page; renderActivityPage(matches); };
+                    activityPager.appendChild(button);
+                };
+                addButton("← Prev", activityPage - 1, activityPage === 1);
+                const pages = [...new Set([1, pageCount, activityPage - 1, activityPage, activityPage + 1])]
+                    .filter(page => page >= 1 && page <= pageCount).sort((a, b) => a - b);
+                let previousPage = 0;
+                for (const page of pages) {
+                    if (previousPage && page - previousPage > 1) {
+                        const dots = document.createElement("span"); dots.textContent = "…"; activityPager.appendChild(dots);
+                    }
+                    addButton(page, page, false, page === activityPage);
+                    previousPage = page;
+                }
+                addButton("Next →", activityPage + 1, activityPage === pageCount);
+            }
+
             function filterActivityLogs() {
 
                 const search =
@@ -992,7 +1155,7 @@
                 const selectedDate =
                     activityDateFilter.value;
 
-                let visibleCount = 0;
+                const matchingRows = [];
 
                 activityRows.forEach(row => {
 
@@ -1007,7 +1170,7 @@
                         row.dataset.date;
 
                     const matchesUsername =
-                        username.includes(search);
+                        username.startsWith(search);
 
                     const matchesActivity =
                         selectedActivity === "" ||
@@ -1022,16 +1185,15 @@
                         matchesActivity &&
                         matchesDate;
 
-                    row.style.display = visible ? "" : "none";
-
-                    if (visible) {
-                        visibleCount++;
-                    }
+                    if (visible) matchingRows.push(row);
                 });
+
+                activityPage = 1;
+                renderActivityPage(matchingRows);
 
                 if (noActivityResults) {
                     noActivityResults.style.display =
-                        activityRows.length > 0 && visibleCount === 0
+                        activityRows.length > 0 && matchingRows.length === 0
                             ? "block"
                             : "none";
                 }
@@ -1055,10 +1217,11 @@
                     "change",
                     filterActivityLogs
                 );
+
+                filterActivityLogs();
             }
 
     </script>
 
 </body>
 </html>
- 
